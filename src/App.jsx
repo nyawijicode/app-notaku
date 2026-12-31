@@ -16,6 +16,7 @@ function App(){
  const [editingUser,setEditingUser]=useState(null),[userForm,setUserForm]=useState({username:'',name:'',password:'',role:'user',active:true});
  const [profileForm,setProfileForm]=useState({name:'',defaultBusinessName:'',defaultBusinessAddress:'',defaultBusinessPhone:'',defaultTemplate:'navy-corporate'});
  const [previewInv,setPreviewInv]=useState(null);
+ const [tplFilter,setTplFilter]=useState('all'),[tplSearch,setTplSearch]=useState('');
  const [reportFrom,setReportFrom]=useState(''),[reportTo,setReportTo]=useState(''),[reportSearch,setReportSearch]=useState('');
  const [installPrompt,setInstallPrompt]=useState(null);
  const hero=useRef(null);
@@ -35,6 +36,8 @@ function App(){
  const refresh=async()=>{if(session){try{setInvoices(await api.list(session.token));}catch(e){setError(e.message)}}};
  useEffect(()=>{if(session)refresh();},[session?.token]);
  const visible=useMemo(()=>invoices.filter(x=>(x.businessName+' '+x.customerName+' '+x.invoiceId).toLowerCase().includes(query.toLowerCase())),[invoices,query]);
+ const visibleTemplates=useMemo(()=>TEMPLATES.filter(t=>(tplFilter==='all'||t.layout===tplFilter)&&(t.name+' '+t.desc+' '+t.layout).toLowerCase().includes(tplSearch.toLowerCase())),[tplFilter,tplSearch]);
+ const templateLayouts=useMemo(()=>['all',...Array.from(new Set(TEMPLATES.map(t=>t.layout)))],[]);
  const reportInvoices=useMemo(()=>invoices.filter(x=>{
   const d=toYmd(x.invoiceDate), text=(x.invoiceId+' '+x.businessName+' '+(x.customerName||'')).toLowerCase();
   return (!reportFrom||d>=reportFrom)&&(!reportTo||d<=reportTo)&&text.includes(reportSearch.toLowerCase());
@@ -123,12 +126,16 @@ function App(){
   </section>
   <section className="showcase-section">
    <div className="showcase-head">
-    <div><div className="eyebrow">KOLEKSI TEMPLATE PDF</div><h2>{TEMPLATES.length} pilihan desain nota <span>siap pakai.</span></h2><p className="muted">Setiap pengguna bebas memilih dan menyimpan template default sesuai identitas usahanya. Klik untuk melihat preview langsung.</p></div>
+    <div><div className="eyebrow">KOLEKSI TEMPLATE PDF</div><h2>{TEMPLATES.length} pilihan desain nota <span>siap pakai.</span></h2><p className="muted">Setiap pengguna bebas memilih dari {TEMPLATES.length} template dengan 15 gaya layout &amp; palet warna berbeda, lalu menyimpannya sebagai default. Klik kartu untuk preview langsung.</p></div>
     <button type="button" className="btn-outline" onClick={()=>navigate(session?'user':'login')}>{session?'Atur default di User':'Masuk & pilih template'} <ArrowRight size={15}/></button>
    </div>
+   <div className="showcase-controls">
+    <div className="tpl-pills">{templateLayouts.map(l=><button type="button" key={l} className={`tpl-pill${tplFilter===l?' active':''}`} onClick={()=>setTplFilter(l)}>{l==='all'?`Semua (${TEMPLATES.length})`:l}</button>)}</div>
+    <div className="searchbox"><Search size={16}/><input value={tplSearch} onChange={e=>setTplSearch(e.target.value)} placeholder="Cari template atau warna..."/></div>
+   </div>
    <div className="showcase-grid">
-    {TEMPLATES.map((t,idx)=><article className="showcase-card" key={t.id} onClick={()=>setPreviewInv({invoiceId:`NF-2612${String(idx+1).padStart(2,'0')}`,businessName:'Kopi Senja Nusantara',businessAddress:'Jl. Diponegoro No. 45, Bandung',customerName:'Rina Pratama',invoiceDate:'2026-12-18',notes:'Contoh tampilan nota dengan template pilihan Anda.',template:t.id,items:[{name:'Paket Coffee Break 20 Pax',qty:1,price:1200000},{name:'Kue Tampah Tradisional',qty:2,price:250000}]})}>
-     <div className="sc-mini" style={{background:t.hex.bg,borderColor:`${t.hex.a}55`}}>
+    {visibleTemplates.map((t,idx)=><article className="showcase-card" key={t.id} onClick={()=>setPreviewInv({invoiceId:`NF-2612${String(idx+1).padStart(2,'0')}`,businessName:'Kopi Senja Nusantara',businessAddress:'Jl. Diponegoro No. 45, Bandung',businessPhone:'081234567890',customerName:'Rina Pratama',invoiceDate:'2026-12-18',notes:'Contoh tampilan nota dengan template pilihan Anda.',template:t.id,items:[{name:'Paket Coffee Break 20 Pax',qty:1,price:1200000},{name:'Kue Tampah Tradisional',qty:2,price:250000}]})}>
+     <div className={`sc-mini sc-layout-${t.layout}`} style={{background:t.hex.bg,borderColor:`${t.hex.a}66`,'--sc-p':t.hex.p,'--sc-a':t.hex.a,'--sc-s':t.hex.s}}>
       <div className="sc-mini-top" style={{background:t.hex.p,borderBottom:`3px solid ${t.hex.a}`}}>
        <span style={{color:'#fff'}}>NOTA</span>
        <i style={{background:t.hex.a}}/>
@@ -152,9 +159,9 @@ function App(){
    <h1>Semua kebutuhan nota,<br/><span>dalam satu sistem.</span></h1>
    <p className="hero-copy">NotaFlow adalah sistem nota generator online berbasis web &amp; PWA dengan penyimpanan Google Sheets (Apps Script) yang dirancang cepat, aman per akun, dan responsif di semua perangkat.</p>
    <div className="feature-grid">
-    <article><ReceiptText/><h3>Nota dinamis &amp; formatter Indonesia</h3><p>Item fleksibel, subtotal dan total otomatis dengan format angka Indonesia, serta ucapan &amp; badge yang menyesuaikan jenis usaha Anda.</p></article>
-    <article><Eye/><h3>10 template &amp; preview langsung</h3><p>Pilih 10 desain nota profesional, lihat preview sebelum disimpan, lalu cetak atau unduh PDF dengan hasil yang konsisten.</p></article>
-    <article><Users/><h3>Default toko &amp; menu User terpadu</h3><p>Simpan nama toko, alamat usaha, dan template default agar otomatis terisi saat membuat nota baru. Admin dapat mengelola CRUD akun di menu yang sama.</p></article>
+    <article><ReceiptText/><h3>Nota dinamis &amp; formatter Indonesia</h3><p>Item fleksibel, No. HP/telepon usaha opsional, subtotal dan total otomatis dengan format angka Indonesia, serta ucapan &amp; badge yang menyesuaikan jenis usaha Anda.</p></article>
+    <article><Eye/><h3>{TEMPLATES.length} template &amp; preview langsung</h3><p>Pilih {TEMPLATES.length} desain nota profesional dengan 15 gaya layout dan palet warna berbeda, lihat preview sebelum disimpan, lalu cetak atau unduh PDF dengan hasil yang konsisten.</p></article>
+    <article><Users/><h3>Default toko &amp; menu User terpadu</h3><p>Simpan nama toko, alamat usaha, nomor telepon opsional, dan template default agar otomatis terisi saat membuat nota baru. Admin dapat mengelola CRUD akun di menu yang sama.</p></article>
     <article><BarChart3/><h3>Laporan &amp; cetak PDF massal</h3><p>Pantau jumlah nota, total transaksi, dan rata-rata per nota berdasarkan filter tanggal/kata kunci, lalu cetak seluruh hasil filter ke satu PDF.</p></article>
     <article><Shield/><h3>Privasi &amp; keamanan akun</h3><p>Tanpa registrasi publik. Setiap akun hanya dapat mengakses nota miliknya dengan validasi pemilik, hash password salted SHA-256, dan sesi token di backend.</p></article>
     <article><CloudDownload/><h3>Backup, restore &amp; retensi 30 hari</h3><p>Cadangkan nota ke JSON dan pulihkan secara merge tanpa duplikasi (`invoiceId`). Nota otomatis dihapus permanen 30 hari setelah dibuat untuk menjaga performa.</p></article>
@@ -164,7 +171,7 @@ function App(){
      <h2>Alur penggunaan sistem</h2>
      <ol className="about-list">
       <li><b>Masuk akun terdaftar:</b> Login menggunakan username dan password yang diaktifkan oleh administrator.</li>
-      <li><b>Atur profil toko:</b> Buka menu <b>User</b> untuk menyimpan default nama toko, alamat usaha, dan 1 dari 10 template nota.</li>
+      <li><b>Atur profil toko:</b> Buka menu <b>User</b> untuk menyimpan default nama toko, alamat, nomor telepon opsional, dan 1 dari {TEMPLATES.length} template nota.</li>
       <li><b>Buat &amp; preview nota:</b> Isi data pelanggan dan item, cek tampilan lewat tombol <b>Preview</b>, lalu simpan ke Google Sheets.</li>
       <li><b>Unduh, cetak &amp; laporan:</b> Unduh PDF satuan, cetak langsung, atau saring riwayat transaksi di menu <b>Laporan</b>.</li>
       <li><b>Backup berkala:</b> Gunakan tombol <b>Backup</b> JSON sebelum masa retensi 30 hari berakhir untuk arsip jangka panjang.</li>
