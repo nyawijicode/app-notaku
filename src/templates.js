@@ -121,6 +121,10 @@ export function makePdf(inv, overrideTemplateId){
  const addrY=topY+bizLines.length*6;
  const addrLines=doc.splitTextToSize(String(inv.businessAddress||''),105).slice(0,2);
  doc.text(addrLines,14,addrY);
+ const phone=String(inv.businessPhone||'').trim();
+ if(phone){
+  doc.text(`Telp / HP: ${phone}`,14,addrY+addrLines.length*4.5);
+ }
 
  if(t.layout==='band'){
   doc.setTextColor(ar,ag,ab);doc.setFont('helvetica','bold');doc.setFontSize(11);
@@ -144,7 +148,7 @@ export function makePdf(inv, overrideTemplateId){
   doc.setTextColor(255,255,255);doc.text(formatDateId(inv.invoiceDate,'long'),pageW-72,36.5);
  }
 
- const custY = t.layout==='band' ? 58 : 54.8;
+ const custY = t.layout==='band' ? (phone?62:58) : (phone?58.5:54.8);
  doc.setTextColor(pr,pg,pb);doc.setFont('helvetica','bold');doc.setFontSize(12);
  doc.text(String(inv.customerName||'Pelanggan Umum'),14,custY);
  doc.setDrawColor(203,213,225);doc.setLineWidth(0.35);doc.line(14,custY+6,pageW-14,custY+6);
@@ -236,6 +240,7 @@ export function renderInvoiceHtml(inv, overrideTemplateId){
    <div class="brand-text">
     <h1 style="color:${t.layout==='band'?'#fff':t.hex.p}">${esc(biz)}</h1>
     <p style="color:${t.layout==='band'?'#d8e2ee':t.hex.mut}">${esc(inv.businessAddress||'-')}</p>
+    ${String(inv.businessPhone||'').trim()?`<p class="phone" style="color:${t.layout==='band'?'#d8e2ee':t.hex.mut}">Telp / HP: ${esc(String(inv.businessPhone).trim())}</p>`:''}
    </div>
    <div class="inv-card" style="background:${t.hex.p};border:1px solid ${t.hex.a}44">
     <div class="lbl" style="color:${t.layout==='band'?t.hex.a:'#fff'}">NOTA INVOICE</div>
