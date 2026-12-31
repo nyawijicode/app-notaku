@@ -147,7 +147,32 @@ function App(){
     </article>)}
    </div>
   </section></>}
-  {activePage==='about'&&<section className="content-page"><div className="eyebrow">TENTANG NOTAFLOW</div><h1>Semua kebutuhan nota,<br/><span>dalam satu alur.</span></h1><p className="hero-copy">NotaFlow membantu pemilik usaha membuat nota yang konsisten, menyimpan riwayat transaksi, dan mengelola data dengan akses per akun.</p><div className="feature-grid"><article><ReceiptText/><h3>Nota dinamis</h3><p>Jumlah item fleksibel, subtotal dan total dihitung otomatis.</p></article><article><Shield/><h3>Data privat</h3><p>Pengguna hanya dapat melihat nota miliknya. Admin dapat mengelola seluruh data.</p></article><article><CloudDownload/><h3>Backup & restore</h3><p>Cadangkan data sendiri, lalu gabungkan kembali tanpa duplikasi.</p></article></div><div className="price-panel"><div><div className="eyebrow">PEMBAYARAN SEKALI</div><h2>Rp25.000 <small>/ akses selamanya</small></h2><p>Konfirmasi pembayaran melalui WhatsApp. Tersedia juga layanan custom nota atau sistem lainnya.</p></div><a className="btn-primary" href="https://wa.me/6281327623942?text=Halo%2C%20saya%20ingin%20berlangganan%20NotaFlow" target="_blank" rel="noreferrer">Konfirmasi WhatsApp <ArrowRight size={16}/></a></div></section>}
+  {activePage==='about'&&<section className="content-page">
+   <div className="eyebrow">TENTANG NOTAFLOW</div>
+   <h1>Semua kebutuhan nota,<br/><span>dalam satu sistem.</span></h1>
+   <p className="hero-copy">NotaFlow adalah sistem nota generator online berbasis web &amp; PWA dengan penyimpanan Google Sheets (Apps Script) yang dirancang cepat, aman per akun, dan responsif di semua perangkat.</p>
+   <div className="feature-grid">
+    <article><ReceiptText/><h3>Nota dinamis &amp; formatter Indonesia</h3><p>Item fleksibel, subtotal dan total otomatis dengan format angka Indonesia, serta ucapan &amp; badge yang menyesuaikan jenis usaha Anda.</p></article>
+    <article><Eye/><h3>10 template &amp; preview langsung</h3><p>Pilih 10 desain nota profesional, lihat preview sebelum disimpan, lalu cetak atau unduh PDF dengan hasil yang konsisten.</p></article>
+    <article><Users/><h3>Default toko &amp; menu User terpadu</h3><p>Simpan nama toko, alamat usaha, dan template default agar otomatis terisi saat membuat nota baru. Admin dapat mengelola CRUD akun di menu yang sama.</p></article>
+    <article><BarChart3/><h3>Laporan &amp; cetak PDF massal</h3><p>Pantau jumlah nota, total transaksi, dan rata-rata per nota berdasarkan filter tanggal/kata kunci, lalu cetak seluruh hasil filter ke satu PDF.</p></article>
+    <article><Shield/><h3>Privasi &amp; keamanan akun</h3><p>Tanpa registrasi publik. Setiap akun hanya dapat mengakses nota miliknya dengan validasi pemilik, hash password salted SHA-256, dan sesi token di backend.</p></article>
+    <article><CloudDownload/><h3>Backup, restore &amp; retensi 30 hari</h3><p>Cadangkan nota ke JSON dan pulihkan secara merge tanpa duplikasi (`invoiceId`). Nota otomatis dihapus permanen 30 hari setelah dibuat untuk menjaga performa.</p></article>
+   </div>
+   <div className="about-details">
+    <div className="panel">
+     <h2>Alur penggunaan sistem</h2>
+     <ol className="about-list">
+      <li><b>Masuk akun terdaftar:</b> Login menggunakan username dan password yang diaktifkan oleh administrator.</li>
+      <li><b>Atur profil toko:</b> Buka menu <b>User</b> untuk menyimpan default nama toko, alamat usaha, dan 1 dari 10 template nota.</li>
+      <li><b>Buat &amp; preview nota:</b> Isi data pelanggan dan item, cek tampilan lewat tombol <b>Preview</b>, lalu simpan ke Google Sheets.</li>
+      <li><b>Unduh, cetak &amp; laporan:</b> Unduh PDF satuan, cetak langsung, atau saring riwayat transaksi di menu <b>Laporan</b>.</li>
+      <li><b>Backup berkala:</b> Gunakan tombol <b>Backup</b> JSON sebelum masa retensi 30 hari berakhir untuk arsip jangka panjang.</li>
+     </ol>
+    </div>
+   </div>
+   <div className="price-panel"><div><div className="eyebrow">PEMBAYARAN SEKALI · AKTIVASI MANUAL</div><h2>Rp25.000 <small>/ akses selamanya</small></h2><p>Konfirmasi pembayaran dan aktivasi akun dilakukan melalui WhatsApp. Tersedia juga layanan custom desain nota atau pembuatan sistem lainnya.</p></div><a className="btn-primary" href="https://wa.me/6281327623942?text=Halo%2C%20saya%20ingin%20berlangganan%20NotaFlow" target="_blank" rel="noreferrer">Konfirmasi WhatsApp <ArrowRight size={16}/></a></div>
+  </section>}
   {activePage==='login'&&!session&&<section className="auth-layout"><div><div className="eyebrow">SELAMAT DATANG KEMBALI</div><h1>Masuk ke<br/><span>ruang nota Anda.</span></h1><p className="hero-copy">Akun dibuat dan dikelola oleh administrator. Tidak tersedia pendaftaran publik.</p></div><form className="auth-card" onSubmit={signIn}><div className="auth-icon"><Shield/></div><h2>Masuk akun</h2><label>Username<input value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" required placeholder="Username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required placeholder="Password"/></label>{error&&<p className="error">{error}</p>}<button className="btn-primary full" disabled={busy}>{busy?'Memeriksa...':'Masuk ke NotaFlow'} <ArrowRight size={16}/></button><p className="muted small">Hanya akun terdaftar yang dapat masuk.</p></form></section>}
   {session&&activePage==='dashboard'&&<section className="dashboard"><div className="dash-head"><div><div className="eyebrow">WORKSPACE</div><h1>Nota <span>Anda.</span></h1><p className="muted">Halo, {session.name||session.username}. Kelola nota transaksi Anda.</p></div><div className="dash-actions"><button className="btn-outline" onClick={()=>navigate('reports')}><ReceiptText size={16}/> Laporan</button><button className="btn-outline" onClick={backup}><Download size={16}/> Backup</button><label className="btn-outline upload-label"><Upload size={16}/> Restore<input type="file" accept="application/json,.json" onChange={restore}/></label><button className="btn-primary" onClick={newInvoice}><Plus size={17}/> Buat nota</button></div></div>
    {notice&&<div className="notice notice-success">{notice}<button onClick={()=>setNotice('')}>Tutup</button></div>}
