@@ -178,6 +178,7 @@ function App(){
  const [username,setUsername]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[query,setQuery]=useState('');
  const [mobileNav,setMobileNav]=useState(false),[adminUsers,setAdminUsers]=useState([]);
  const [editingUser,setEditingUser]=useState(null),[userForm,setUserForm]=useState({username:'',name:'',password:'',role:'user',active:true});
+ const [profileForm,setProfileForm]=useState({name:'',defaultBusinessName:'',defaultBusinessAddress:''});
  const [reportFrom,setReportFrom]=useState(''),[reportTo,setReportTo]=useState(''),[reportSearch,setReportSearch]=useState('');
  const [installPrompt,setInstallPrompt]=useState(null);
  const hero=useRef(null);
@@ -205,7 +206,7 @@ function App(){
  const reportFilterLabel=[reportFrom&&`dari ${reportFrom}`,reportTo&&`sampai ${reportTo}`,reportSearch&&`kata kunci "${reportSearch}"`].filter(Boolean).join(', ');
  const signIn=async e=>{e.preventDefault();setBusy(true);setError('');setNotice('');try{const s=await api.login(username,password);const next={...s,username:s.username||username};localStorage.setItem('nf-session',JSON.stringify(next));setSession(next);navigate('dashboard');}catch(e){setError(e.message)}finally{setBusy(false)}};
  const signOut=()=>{localStorage.removeItem('nf-session');setSession(null);setInvoices([]);setAdminUsers([]);navigate('home');};
- const newInvoice=()=>{setEditing(null);setForm({...blank(),invoiceId:`NF-${Date.now().toString().slice(-8)}`});navigate('editor');};
+ const newInvoice=()=>{setEditing(null);setForm({...blank(),invoiceId:`NF-${Date.now().toString().slice(-8)}`,businessName:session?.defaultBusinessName||'',businessAddress:session?.defaultBusinessAddress||''});navigate('editor');};
  const editInvoice=inv=>{setEditing(inv.invoiceId);setForm({...inv,invoiceDate:toYmd(inv.invoiceDate)||toYmd(new Date()),items:(inv.items||[]).map(x=>({name:x.name||'',qty:parseIdNumber(x.qty)||1,price:parseIdNumber(x.price)}))});navigate('editor');};
  const saveInvoice=async e=>{
   e.preventDefault();
@@ -222,7 +223,26 @@ function App(){
  const restore=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;setError('');setNotice('');try{const data=JSON.parse(await file.text());const result=await api.restore(session.token,data);setNotice(`Restore selesai: ${result.inserted} nota ditambahkan, ${result.skipped} duplikat dilewati.`);await refresh()}catch(err){setError(err?.message||'File backup tidak valid atau restore gagal.')}};
  const isAdmin=Boolean(session&&String(session.role||'').toLowerCase()==='admin');
  const resetUserForm=()=>{setEditingUser(null);setUserForm({username:'',name:'',password:'',role:'user',active:true});};
- const openAdmin=async()=>{if(!isAdmin){setError('Halaman ini hanya dapat diakses oleh admin.');return;}setError('');setNotice('');try{const data=await api.adminUsers(session.token);setAdminUsers(data);resetUserForm();navigate('admin');}catch(e){setError(e.message)}};
+ const openUserMenu=async()=>{
+  if(!session)return;
+  setError('');setNotice('');
+  setProfileForm({name:session.name||session.username,defaultBusinessName:session.defaultBusinessName||'',defaultBusinessAddress:session.defaultBusinessAddress||''});
+  if(isAdmin){
+   try{setAdminUsers(await api.adminUsers(session.token));resetUserForm();}catch(e){setError(e.message)}
+  }
+  navigate('user');
+ };
+ const saveProfile=async e=>{
+  e.preventDefault();if(!session)return;
+  setBusy(true);setError('');setNotice('');
+  try{
+   const updated=await api.updateProfile(session.token,profileForm);
+   const next={...session,...updated};
+   localStorage.setItem('nf-session',JSON.stringify(next));
+   setSession(next);
+   setNotice('Pengaturan profil & default toko/usaha berhasil disimpan.');
+  }catch(err){setError(err.message)}finally{setBusy(false)}
+ };
  const editUserRow=u=>{setEditingUser(u.username);setUserForm({username:u.username,name:u.name||u.username,password:'',role:u.role==='admin'?'admin':'user',active:u.active!==false});setError('');setNotice('');};
  const saveUser=async e=>{
   e.preventDefault();if(!isAdmin)return;
@@ -253,13 +273,13 @@ function App(){
    setNotice(`Pengguna @${target} berhasil dihapus.`);
   }catch(err){setError(err.message)}
  };
- const activePage=!session&&['dashboard','editor','reports','admin','profile'].includes(page)?'login':session&&page==='login'?'dashboard':page==='admin'&&!isAdmin?'dashboard':page;
+ const activePage=!session&&['dashboard','editor','reports','user'].includes(page)?'login':session&&page==='login'?'dashboard':page;
  return <div className="app-shell">
   <header className="topbar"><a className="brand" href="#" onClick={e=>{e.preventDefault();navigate('home')}}><span className="brand-mark"><ReceiptText size={19}/></span>Nota<span>Flow</span></a>
-   <nav className="desktop-nav"><button className={activePage==='about'?'active':''} onClick={()=>navigate('about')}>Tentang</button><button className={activePage==='home'?'active':''} onClick={()=>navigate('home')}>Beranda</button>{session&&<button className={activePage==='reports'?'active':''} onClick={()=>navigate('reports')}>Laporan</button>}{session&&<button className={activePage==='admin'||activePage==='profile'?'active':''} onClick={()=>isAdmin?openAdmin():navigate('profile')}>{isAdmin?'Kelola User':'Akun'}</button>}{installPrompt&&<button className="btn-outline install-btn" onClick={installApp}><Smartphone size={15}/> Install</button>}{session?<button className="nav-cta" onClick={()=>navigate('dashboard')}>Dashboard <ArrowRight size={15}/></button>:<button className="nav-cta" onClick={()=>navigate('login')}>Masuk <ArrowRight size={15}/></button>}</nav>
+   <nav className="desktop-nav"><button className={activePage==='about'?'active':''} onClick={()=>navigate('about')}>Tentang</button><button className={activePage==='home'?'active':''} onClick={()=>navigate('home')}>Beranda</button>{session&&<button className={activePage==='reports'?'active':''} onClick={()=>navigate('reports')}>Laporan</button>}{session&&<button className={activePage==='user'?'active':''} onClick={openUserMenu}>User</button>}{installPrompt&&<button className="btn-outline install-btn" onClick={installApp}><Smartphone size={15}/> Install</button>}{session?<button className="nav-cta" onClick={()=>navigate('dashboard')}>Dashboard <ArrowRight size={15}/></button>:<button className="nav-cta" onClick={()=>navigate('login')}>Masuk <ArrowRight size={15}/></button>}</nav>
    <div className="mobile-top-actions">{installPrompt&&<button className="mobile-install" onClick={installApp} aria-label="Install Aplikasi"><Smartphone size={17}/></button>}<button className="mobile-menu" onClick={()=>setMobileNav(!mobileNav)} aria-label="Menu">{mobileNav?<X/>:<Menu/>}</button></div>
   </header>
-  {mobileNav&&<div className="mobile-panel"><button className={activePage==='home'?'active':''} onClick={()=>navigate('home')}>Beranda</button><button className={activePage==='about'?'active':''} onClick={()=>navigate('about')}>Tentang</button>{session?<><button className={activePage==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}>Dashboard</button><button className={activePage==='reports'?'active':''} onClick={()=>navigate('reports')}>Laporan</button><button className={activePage==='admin'||activePage==='profile'?'active':''} onClick={()=>isAdmin?openAdmin():navigate('profile')}>{isAdmin?'Kelola User':'Akun'}</button><button onClick={signOut}>Keluar</button></>:<button className={activePage==='login'?'active':''} onClick={()=>navigate('login')}>Masuk</button>}{installPrompt&&<button onClick={installApp}>Install App</button>}</div>}
+  {mobileNav&&<div className="mobile-panel"><button className={activePage==='home'?'active':''} onClick={()=>navigate('home')}>Beranda</button><button className={activePage==='about'?'active':''} onClick={()=>navigate('about')}>Tentang</button>{session?<><button className={activePage==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}>Dashboard</button><button className={activePage==='reports'?'active':''} onClick={()=>navigate('reports')}>Laporan</button><button className={activePage==='user'?'active':''} onClick={openUserMenu}>User</button><button onClick={signOut}>Keluar</button></>:<button className={activePage==='login'?'active':''} onClick={()=>navigate('login')}>Masuk</button>}{installPrompt&&<button onClick={installApp}>Install App</button>}</div>}
   <main>
   {activePage==='home'&&<section className="hero" ref={hero}><div className="eyebrow"><span className="pulse"></span> NOTA GENERATOR · SIMPLE & PROFESSIONAL</div><h1>Buat nota rapi.<br/><em>Bisnis makin</em> <span>percaya diri.</span></h1><p className="hero-copy">Kelola transaksi dengan nota digital yang profesional. Buat, edit, cetak, dan unduh nota PDF dalam satu tempat.</p><div className="hero-actions"><button className="btn-primary" onClick={()=>navigate(session?'dashboard':'login')}>Mulai gunakan <ArrowRight size={17}/></button><button className="btn-ghost" onClick={()=>navigate('about')}>Pelajari fitur</button></div><div className="hero-note"><CheckCircle2 size={16}/> Satu kali bayar · akses penuh selamanya</div>
    <div className="preview-wrap"><div className="preview-glow"></div><div className="receipt-preview"><div className="rp-wave-top"></div><div className="rp-body"><div className="rp-head"><div><h3>Kopi Senja Nusantara</h3><p>Jl. Diponegoro No. 45, Bandung</p></div><div className="rp-card"><b>NOTA INVOICE</b><span>No. NF-261208</span><small>18 Des 2026</small></div></div><div className="rp-cust">Rina Pratama</div><div className="rp-table"><div className="rp-th"><span>No</span><span>Deskripsi Item</span><span>Qty</span><span>Subtotal</span></div><div className="rp-tr"><span>1</span><b>Paket Coffee Break 20 Pax</b><span>1</span><span>Rp1.200.000</span></div><div className="rp-tr"><span>2</span><b>Kue Tampah Tradisional</b><span>2</span><span>Rp500.000</span></div></div><div className="rp-total-wrap"><div className="rp-total-pill"><span>TOTAL</span><b>Rp1.700.000</b></div></div><div className="rp-thanks">Terima kasih telah berkunjung dan memesan di Kopi Senja Nusantara.<div className="rp-thanks-line"></div></div><div className="rp-badges"><span>Bahan Berkualitas</span><span>Higienis &amp; Segar</span><span>Pelayanan Ramah</span></div></div><div className="rp-wave-bot"></div></div></div>
@@ -272,7 +292,7 @@ function App(){
    <div className="stats-row"><div className="stat"><span>Total nota</span><b>{invoices.length}</b></div><div className="stat"><span>Nilai transaksi</span><b>{money(invoices.reduce((s,x)=>s+total(x),0))}</b></div><div className="stat"><span>Akun</span><b>{session.role==='admin'?'Administrator':'Pengguna'}</b></div></div>
    <div className="list-head"><h2>Riwayat nota</h2><div className="searchbox"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari nota atau pelanggan..."/></div></div>
    <div className="invoice-list">{visible.length?visible.map(inv=><motion.article layout key={inv.invoiceId} className="invoice-card"><div className="invoice-symbol"><FileText/></div><div className="invoice-info"><b>{inv.businessName}</b><span>{inv.invoiceId} · {inv.customerName||'Tanpa nama pelanggan'} · {formatDateId(inv.invoiceDate)}</span></div><strong>{money(total(inv))}</strong><div className="invoice-actions"><button type="button" title="Unduh PDF" onClick={()=>downloadInvoicePdf(inv)}><Download/></button><button type="button" title="Cetak" onClick={()=>printInvoice(inv)}><Printer/></button><button type="button" title="Edit" onClick={()=>editInvoice(inv)}><Pencil/></button><button type="button" title="Hapus" onClick={()=>deleteInvoice(inv.invoiceId)}><Trash2/></button></div></motion.article>):<div className="empty"><ReceiptText size={30}/><b>Belum ada nota</b><span>Nota yang Anda buat akan tampil di sini.</span><button className="btn-primary" onClick={newInvoice}><Plus size={16}/> Buat nota pertama</button></div>}</div>
-   {isAdmin&&<button className="admin-link" onClick={openAdmin}><Shield size={16}/> Buka panel admin & kelola user <ArrowRight size={15}/></button>}
+   {isAdmin&&<button className="admin-link" onClick={openUserMenu}><Shield size={16}/> Buka menu User &amp; kelola pengguna <ArrowRight size={15}/></button>}
   </section>}
   {session&&activePage==='editor'&&<section className="editor-page"><div className="editor-head"><div><div className="eyebrow">{editing?'EDIT NOTA':'NOTA BARU'}</div><h1>{editing?'Perbarui':'Buat'} <span>nota.</span></h1></div><button className="btn-outline" onClick={()=>navigate('dashboard')}>Kembali</button></div>{error&&<div className="notice">{error}<button onClick={()=>setError('')}>Tutup</button></div>}<form onSubmit={saveInvoice}><div className="editor-grid"><div className="panel"><h2>Informasi usaha</h2><label>Nama usaha *<input required value={form.businessName} onChange={e=>setForm({...form,businessName:e.target.value})} placeholder="Nama toko / usaha"/></label><label>Alamat usaha *<textarea required value={form.businessAddress} onChange={e=>setForm({...form,businessAddress:e.target.value})} placeholder="Alamat lengkap usaha"/></label><div className="two-fields"><label>Nama pelanggan<input value={form.customerName} onChange={e=>setForm({...form,customerName:e.target.value})} placeholder="Nama pelanggan"/></label><label>Tanggal<input type="date" value={form.invoiceDate} onChange={e=>setForm({...form,invoiceDate:e.target.value})}/></label></div><label>Nomor nota<input value={form.invoiceId} readOnly={Boolean(editing)} onChange={e=>setForm({...form,invoiceId:e.target.value})} required/></label><label>Catatan<textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="Catatan tambahan (opsional)"/></label></div>
    <div className="panel items-panel"><div className="panel-title"><h2>Daftar item</h2><span>{form.items.length} item</span></div>{form.items.map((it,i)=><div className="item-row" key={i}><div className="item-index">{String(i+1).padStart(2,'0')}</div><div className="item-fields"><label>Nama item<input value={it.name} onChange={e=>setForm({...form,items:form.items.map((x,j)=>j===i?{...x,name:e.target.value}:x)})} placeholder="Nama produk / jasa" required/></label><div className="two-fields"><label>Jumlah<input type="text" inputMode="numeric" value={it.qty===''?'':formatIdNumber(it.qty)} onChange={e=>{const raw=e.target.value.replace(/\D/g,'');setForm({...form,items:form.items.map((x,j)=>j===i?{...x,qty:raw===''?'':Number(raw)}:x)});}} placeholder="1" required/></label><label>Harga satuan (Rp)<input type="text" inputMode="numeric" value={it.price===''?'':formatIdNumber(it.price)} onChange={e=>{const raw=e.target.value.replace(/\D/g,'');setForm({...form,items:form.items.map((x,j)=>j===i?{...x,price:raw===''?'':Number(raw)}:x)});}} placeholder="0" required/></label></div><div className="item-subtotal">Subtotal <b>{money(parseIdNumber(it.qty)*parseIdNumber(it.price))}</b></div></div><button type="button" className="remove-item" disabled={form.items.length===1} onClick={()=>setForm({...form,items:form.items.filter((_,j)=>j!==i)})}><Trash2 size={16}/></button></div>)}<button type="button" className="add-item" onClick={()=>setForm({...form,items:[...form.items,{name:'',qty:1,price:''}]})}><Plus size={16}/> Tambah item</button><div className="grand-total"><span>Total pembayaran</span><b>{money(total(form))}</b></div><button className="btn-primary full" disabled={busy}>{busy?'Menyimpan...':'Simpan nota'} <ArrowRight size={16}/></button></div></div></form></section>}
@@ -282,16 +302,26 @@ function App(){
    <div className="list-head"><h2>Rincian nota ({reportInvoices.length})</h2><button type="button" className="btn-primary" disabled={!reportInvoices.length} onClick={downloadReportPdf}><Printer size={16}/> Cetak semua hasil filter</button></div>
    <div className="invoice-list">{reportInvoices.length?reportInvoices.map(inv=><article className="invoice-card" key={inv.invoiceId}><div className="invoice-symbol"><FileText/></div><div className="invoice-info"><b>{inv.businessName}</b><span>{inv.invoiceId} · {inv.customerName||'Tanpa nama pelanggan'} · {formatDateId(inv.invoiceDate)} · {(inv.items||[]).length} item</span></div><strong>{money(total(inv))}</strong><div className="invoice-actions"><button type="button" title="Unduh PDF" onClick={()=>downloadInvoicePdf(inv)}><Download/></button><button type="button" title="Cetak nota" onClick={()=>printInvoice(inv)}><Printer/></button></div></article>):<div className="empty"><ReceiptText size={30}/><b>Tidak ada nota pada filter ini</b><span>Coba ubah rentang tanggal atau kata kunci.</span></div>}</div>
   </section>}
-  {session&&activePage==='profile'&&<section className="dashboard"><div className="dash-head"><div><div className="eyebrow">AKUN SAYA</div><h1>Informasi <span>pengguna.</span></h1><p className="muted">Detail akun yang sedang masuk saat ini.</p></div><button className="btn-outline" onClick={()=>navigate('dashboard')}>Kembali ke dashboard</button></div>
-   <div className="panel">
-    <div className="panel-title"><h2>Profil akun</h2><span className="role-pill">{session.role==='admin'?'admin':'user'}</span></div>
-    <div className="user-row"><div className="invoice-symbol"><Users/></div><div><b>{session.name||session.username}</b><span>@{session.username} · Status: Aktif</span></div></div>
-    <div className="stats-row"><div className="stat"><span>Peran akun</span><b>{session.role==='admin'?'Administrator':'Pengguna'}</b></div><div className="stat"><span>Total nota saya</span><b>{invoices.length}</b></div><div className="stat"><span>Nilai transaksi</span><b>{money(invoices.reduce((s,x)=>s+total(x),0))}</b></div></div>
-    <div className="dash-actions"><button className="btn-outline" onClick={backup}><Download size={16}/> Backup nota saya</button><button className="btn-outline" onClick={signOut}><LogOut size={16}/> Keluar</button></div>
-   </div>
-  </section>}
-  {isAdmin&&activePage==='admin'&&<section className="dashboard"><div className="dash-head"><div><div className="eyebrow">ADMINISTRATOR</div><h1>Kelola <span>pengguna.</span></h1><p className="muted">Halaman khusus admin untuk menambah, mengubah, menonaktifkan, atau menghapus akun pengguna.</p></div><div className="dash-actions"><button className="btn-outline" onClick={async()=>{try{downloadJSON(await api.adminBackup(session.token),'notaflow-admin-full-backup.json');setNotice('Backup semua data berhasil diunduh.');}catch(e){setError(e.message)}}}><Download size={15}/> Backup semua</button><button className="btn-outline" onClick={()=>navigate('dashboard')}>Kembali</button></div></div>{notice&&<div className="notice notice-success">{notice}<button onClick={()=>setNotice('')}>Tutup</button></div>}{error&&<div className="notice">{error}<button onClick={()=>setError('')}>Tutup</button></div>}
+  {session&&activePage==='user'&&<section className="dashboard">
+   <div className="dash-head"><div><div className="eyebrow">{isAdmin?'AKUN & ADMINISTRATOR':'AKUN SAYA'}</div><h1>Menu <span>User.</span></h1><p className="muted">Atur default nama toko/usaha untuk pembuatan nota{isAdmin?' serta kelola seluruh akun pengguna.':'.'}</p></div><div className="dash-actions">{isAdmin&&<button className="btn-outline" onClick={async()=>{try{downloadJSON(await api.adminBackup(session.token),'notaflow-admin-full-backup.json');setNotice('Backup semua data berhasil diunduh.');}catch(e){setError(e.message)}}}><Download size={15}/> Backup semua</button>}<button className="btn-outline" onClick={()=>navigate('dashboard')}>Kembali ke dashboard</button></div></div>
+   {notice&&<div className="notice notice-success">{notice}<button onClick={()=>setNotice('')}>Tutup</button></div>}
+   {error&&<div className="notice">{error}<button onClick={()=>setError('')}>Tutup</button></div>}
    <div className="admin-grid">
+    <form className="panel" onSubmit={saveProfile}>
+     <div className="panel-title"><h2>Pengaturan toko &amp; profil</h2><span className="role-pill">{isAdmin?'admin':'user'}</span></div>
+     <label>Nama tampilan<input value={profileForm.name} onChange={e=>setProfileForm({...profileForm,name:e.target.value})} placeholder="Nama Anda"/></label>
+     <label>Default nama toko / usaha<input value={profileForm.defaultBusinessName} onChange={e=>setProfileForm({...profileForm,defaultBusinessName:e.target.value})} placeholder="Contoh: Bengkel Pak Copet"/></label>
+     <label>Default alamat usaha<textarea value={profileForm.defaultBusinessAddress} onChange={e=>setProfileForm({...profileForm,defaultBusinessAddress:e.target.value})} placeholder="Alamat lengkap toko / usaha (otomatis terisi saat buat nota)"/></label>
+     <button className="btn-primary full" disabled={busy}>{busy?'Menyimpan...':'Simpan pengaturan'} <ArrowRight size={16}/></button>
+    </form>
+    <div className="panel">
+     <div className="panel-title"><h2>Informasi akun</h2></div>
+     <div className="user-row"><div className="invoice-symbol"><Users/></div><div><b>{session.name||session.username}</b><span>@{session.username} · Status: Aktif</span></div></div>
+     <div className="stats-row"><div className="stat"><span>Peran akun</span><b>{isAdmin?'Administrator':'Pengguna'}</b></div><div className="stat"><span>Total nota saya</span><b>{invoices.length}</b></div><div className="stat"><span>Nilai transaksi</span><b>{money(invoices.reduce((s,x)=>s+total(x),0))}</b></div></div>
+     <div className="dash-actions"><button type="button" className="btn-outline" onClick={backup}><Download size={16}/> Backup nota saya</button><button type="button" className="btn-outline" onClick={signOut}><LogOut size={16}/> Keluar</button></div>
+    </div>
+   </div>
+   {isAdmin&&<div className="admin-grid">
     <form className="panel" onSubmit={saveUser}>
      <div className="panel-title"><h2>{editingUser?`Edit @${editingUser}`:'Tambah pengguna baru'}</h2>{editingUser&&<button type="button" className="btn-ghost" onClick={resetUserForm}>Batal edit</button>}</div>
      <label>Username *<input required readOnly={Boolean(editingUser)} value={userForm.username} onChange={e=>setUserForm({...userForm,username:e.target.value})} placeholder="contoh: kasir01"/></label>
@@ -307,7 +337,7 @@ function App(){
      <div className="panel-title"><h2>Daftar pengguna ({adminUsers.length})</h2></div>
      {adminUsers.map(u=>{const isSelf=String(u.username).toLowerCase()===String(session.username).toLowerCase();return <div className="user-row" key={u.username}><div className="invoice-symbol"><Shield/></div><div><b>{u.name||u.username}</b><span>@{u.username} · {u.active!==false?'Aktif':'Nonaktif'}</span></div><span className={`role-pill${u.active===false?' role-pill-muted':''}`}>{u.role}</span><div className="invoice-actions"><button type="button" title="Edit pengguna" onClick={()=>editUserRow(u)}><Pencil/></button><button type="button" title={isSelf?'Tidak dapat menghapus akun sendiri':'Hapus pengguna'} disabled={isSelf} onClick={()=>deleteUser(u.username)}><Trash2/></button></div></div>})}
     </div>
-   </div>
+   </div>}
   </section>}
   </main>
   <footer><a className="brand" href="#" onClick={e=>{e.preventDefault();navigate('home')}}><span className="brand-mark"><ReceiptText size={16}/></span>Nota<span>Flow</span></a><span>© {new Date().getFullYear()} NotaFlow. Dibuat untuk bisnis yang terus tumbuh.</span><button onClick={()=>session?signOut():navigate('login')}>{session?<><LogOut size={15}/> Keluar</>:'Masuk'}</button></footer>
@@ -316,7 +346,7 @@ function App(){
     <button className={activePage==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}><ReceiptText size={19}/><span>Nota</span></button>
     <button className={activePage==='reports'?'active':''} onClick={()=>navigate('reports')}><BarChart3 size={19}/><span>Laporan</span></button>
     <button className={`mobile-bar-primary${activePage==='editor'?' active':''}`} onClick={newInvoice}><Plus size={20}/><span>Buat</span></button>
-    <button className={activePage==='admin'||activePage==='profile'?'active':''} onClick={()=>isAdmin?openAdmin():navigate('profile')}><Users size={19}/><span>User</span></button>
+    <button className={activePage==='user'?'active':''} onClick={openUserMenu}><Users size={19}/><span>User</span></button>
     <button onClick={signOut}><LogOut size={19}/><span>Keluar</span></button>
    </>:<>
     <button className={activePage==='home'?'active':''} onClick={()=>navigate('home')}><Home size={19}/><span>Beranda</span></button>

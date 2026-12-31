@@ -8,6 +8,7 @@ async function call(action, payload={}) {
 }
 export const api = {
  login:(username,password)=>call('login',{username,password}),
+ updateProfile:(token,profile)=>call('updateProfile',{token,profile}),
  list:token=>call('listInvoices',{token}),
  save:(token,invoice)=>call('saveInvoice',{token,invoice}),
  remove:(token,invoiceId)=>call('deleteInvoice',{token,invoiceId}),

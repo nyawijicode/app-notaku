@@ -33,6 +33,7 @@ function replaceRows_(name, objects){const s=sheet_(name);const h=headers_(name)
 function dispatch_(r){
  switch(r.action){
   case 'login':return login_(r.username,r.password);
+  case 'updateProfile':return updateProfile_(auth_(r.token),r.profile);
   case 'listInvoices':return listInvoices_(auth_(r.token));
   case 'saveInvoice':return saveInvoice_(auth_(r.token),r.invoice);
   case 'deleteInvoice':return deleteInvoice_(auth_(r.token),r.invoiceId);
@@ -46,13 +47,40 @@ function dispatch_(r){
   default:throw new Error('Aksi tidak dikenal.');
  }
 }
+function ensureUserColumns_(){
+ const s=sheet_(TAB.USERS), h=headers_(TAB.USERS);
+ ['default_business_name','default_business_address'].forEach(col=>{
+  if(!h.includes(col)){
+   const nextCol=s.getLastColumn()+1;
+   s.getRange(1,nextCol).setValue(col).setFontWeight('bold').setBackground('#142a31').setFontColor('#8ce1c2');
+   h.push(col);
+  }
+ });
+}
 function login_(username,password){
  username=String(username||'').trim();password=String(password||'');
  if(!username||!password)throw new Error('Username dan password wajib diisi.');
  const u=objects_(TAB.USERS).find(x=>String(x.username).toLowerCase()===username.toLowerCase()&&String(x.active).toLowerCase()!=='false');
  if(!u||!verifyPassword_(password,String(u.password_hash)))throw new Error('Username atau password salah.');
  const token=Utilities.getUuid()+Utilities.getUuid();CacheService.getScriptCache().put('nf:'+token,JSON.stringify({username:u.username,role:u.role,name:u.name||u.username}),SESSION_TTL);
- return {token,username:u.username,role:u.role,name:u.name||u.username};
+ return {token,username:u.username,role:u.role,name:u.name||u.username,defaultBusinessName:String(u.default_business_name||''),defaultBusinessAddress:String(u.default_business_address||'')};
+}
+function updateProfile_(u,payload){
+ if(!payload)throw new Error('Data profil wajib diisi.');
+ const lock=LockService.getScriptLock();lock.waitLock(15000);
+ try{
+  ensureUserColumns_();
+  const users=objects_(TAB.USERS);
+  const idx=users.findIndex(x=>String(x.username).toLowerCase()===String(u.username).toLowerCase());
+  if(idx<0)throw new Error('Akun tidak ditemukan.');
+  const existing=users[idx];
+  const name=payload.name!==undefined?(String(payload.name).trim()||existing.username):(existing.name||existing.username);
+  const defaultBusinessName=String(payload.defaultBusinessName!==undefined?payload.defaultBusinessName:(existing.default_business_name||'')).trim();
+  const defaultBusinessAddress=String(payload.defaultBusinessAddress!==undefined?payload.defaultBusinessAddress:(existing.default_business_address||'')).trim();
+  users[idx]={...existing,name,default_business_name:defaultBusinessName,default_business_address:defaultBusinessAddress};
+  replaceRows_(TAB.USERS,users);
+  return {username:existing.username,role:existing.role,name,defaultBusinessName,defaultBusinessAddress};
+ }finally{lock.releaseLock();}
 }
 function auth_(token){if(!token)throw new Error('Sesi tidak valid. Silakan masuk kembali.');const raw=CacheService.getScriptCache().get('nf:'+token);if(!raw)throw new Error('Sesi berakhir. Silakan masuk kembali.');return JSON.parse(raw);}
 function isAdmin_(u){return String((u&&u.role)||'').toLowerCase()==='admin';}
@@ -215,7 +243,7 @@ function cleanupExpiredInvoices(){
 function setup(){
  const ss=ss_();
  const specs={
-  Users:['username','password_hash','name','role','active'],
+  Users:['username','password_hash','name','role','active','default_business_name','default_business_address'],
   Invoices:['invoiceId','owner','businessName','businessAddress','customerName','invoiceDate','notes','createdAt','updatedAt'],
   InvoiceItems:['invoiceId','lineNo','name','qty','price'],
   Settings:['key','value']
