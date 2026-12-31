@@ -5,6 +5,7 @@ import {FileText, Plus, Search, LogOut, Download, Printer, Trash2, Pencil, Shiel
 import {api} from './api';
 import {TEMPLATES, money, parseIdNumber, formatIdNumber, toYmd, formatDateId, total, triggerDownload, makePdf, makeReportPdf, printInvoice, renderInvoiceHtml, INVOICE_PRINT_CSS, compressLogoFile} from './templates';
 
+const dummyLogo = (label, bg='#082449', fg='#8ce1c2') => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/><circle cx="32" cy="32" r="22" fill="none" stroke="${fg}" stroke-width="2.5" stroke-opacity="0.45"/><text x="32" y="39" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="22" fill="${fg}">${label}</text></svg>`)}`;
 const blank = () => ({invoiceId:'', businessName:'', businessAddress:'', businessPhone:'', businessLogo:'', customerName:'', customerAddress:'', customerPhone:'', invoiceDate:toYmd(new Date()), notes:'', template:'navy-corporate', items:[{name:'',qty:1,price:''}]});
 function downloadJSON(data,name='notaflow-backup.json'){triggerDownload(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),name);}
 
@@ -44,12 +45,12 @@ function App(){
  const previewFilteredTemplates=useMemo(()=>previewInv?TEMPLATES.filter(t=>previewCat==='all'||t.category===previewCat||t.id===previewInv.template):TEMPLATES,[previewCat,previewInv]);
  const templateCategories=useMemo(()=>['all','Kuliner','Otomotif','Retail','Jasa','Logistik','Korporat'],[]);
  const sampleByCategory={
-  Kuliner:{businessName:'Kopi Senja Nusantara',businessAddress:'Jl. Diponegoro No. 45, Bandung',businessPhone:'081234567890',customerName:'Rina Pratama',items:[{name:'Paket Coffee Break 20 Pax',qty:1,price:1200000},{name:'Kue Tampah Tradisional',qty:2,price:250000}]},
-  Otomotif:{businessName:'Bengkel Maju Jaya Motor',businessAddress:'Jl. Majapahit No. 88, Semarang',businessPhone:'081398765432',customerName:'Budi Santoso',items:[{name:'Servis Berkala & Tune Up',qty:1,price:350000},{name:'Ganti Oli & Filter Mesin',qty:1,price:275000}]},
-  Retail:{businessName:'Toko Berkah Makmur',businessAddress:'Jl. Malioboro No. 19, Yogyakarta',businessPhone:'082145678910',customerName:'Siti Aminah',items:[{name:'Paket Sembako Grosir',qty:2,price:450000},{name:'Beras Premium 10 Kg',qty:3,price:155000}]},
-  Jasa:{businessName:'Laundry & Studio Kilat',businessAddress:'Jl. Sudirman No. 102, Jakarta',businessPhone:'085712345678',customerName:'Andi Wijaya',items:[{name:'Cuci Setrika Express 12 Kg',qty:1,price:180000},{name:'Cuci Bedcover King',qty:2,price:55000}]},
-  Logistik:{businessName:'Ekspedisi Cepat Slamet',businessAddress:'Jl. Ahmad Yani No. 14, Surabaya',businessPhone:'081122334455',customerName:'PT Sinar Abadi',items:[{name:'Jasa Angkut Pick Up Dalam Kota',qty:1,price:450000},{name:'Bongkar Muat Barang',qty:2,price:100000}]},
-  Korporat:{businessName:'Klinik & Konsultan Prima',businessAddress:'Jl. Asia Afrika No. 60, Bandung',businessPhone:'0227123456',customerName:'Dewi Lestari',items:[{name:'Pemeriksaan & Konsultasi',qty:1,price:300000},{name:'Paket Pemeriksaan Lab',qty:1,price:420000}]}
+  Kuliner:{businessName:'Kopi Senja Nusantara',businessAddress:'Jl. Diponegoro No. 45, Bandung',businessPhone:'081234567890',businessLogo:dummyLogo('KS','#3b2314','#f59e0b'),customerName:'Rina Pratama',customerAddress:'Jl. Dago No. 12, Bandung',customerPhone:'081987654321',items:[{name:'Paket Coffee Break 20 Pax',qty:1,price:1200000},{name:'Kue Tampah Tradisional',qty:2,price:250000}]},
+  Otomotif:{businessName:'Bengkel Maju Jaya Motor',businessAddress:'Jl. Majapahit No. 88, Semarang',businessPhone:'081398765432',businessLogo:dummyLogo('MJ','#0f172a','#f97316'),customerName:'Budi Santoso',customerAddress:'Jl. Pandanaran No. 5, Semarang',customerPhone:'081223344556',items:[{name:'Servis Berkala & Tune Up',qty:1,price:350000},{name:'Ganti Oli & Filter Mesin',qty:1,price:275000}]},
+  Retail:{businessName:'Toko Berkah Makmur',businessAddress:'Jl. Malioboro No. 19, Yogyakarta',businessPhone:'082145678910',businessLogo:dummyLogo('BM','#166534','#a3e635'),customerName:'Siti Aminah',customerAddress:'Jl. Kaliurang Km 5, Sleman',customerPhone:'085678901234',items:[{name:'Paket Sembako Grosir',qty:2,price:450000},{name:'Beras Premium 10 Kg',qty:3,price:155000}]},
+  Jasa:{businessName:'Laundry & Studio Kilat',businessAddress:'Jl. Sudirman No. 102, Jakarta',businessPhone:'085712345678',businessLogo:dummyLogo('LK','#0369a1','#38bdf8'),customerName:'Andi Wijaya',customerAddress:'Jl. Gatot Subroto No. 8, Jakarta',customerPhone:'081345678901',items:[{name:'Cuci Setrika Express 12 Kg',qty:1,price:180000},{name:'Cuci Bedcover King',qty:2,price:55000}]},
+  Logistik:{businessName:'Ekspedisi Cepat Slamet',businessAddress:'Jl. Ahmad Yani No. 14, Surabaya',businessPhone:'081122334455',businessLogo:dummyLogo('EC','#082449','#38bdf8'),customerName:'PT Sinar Abadi',customerAddress:'Kawasan Industri Rungkut Blok C-4',customerPhone:'0318456789',items:[{name:'Jasa Angkut Pick Up Dalam Kota',qty:1,price:450000},{name:'Bongkar Muat Barang',qty:2,price:100000}]},
+  Korporat:{businessName:'Klinik & Konsultan Prima',businessAddress:'Jl. Asia Afrika No. 60, Bandung',businessPhone:'0227123456',businessLogo:dummyLogo('KP','#064e3b','#34d399'),customerName:'Dewi Lestari',customerAddress:'Jl. Riau No. 31, Bandung',customerPhone:'081765432109',items:[{name:'Pemeriksaan & Konsultasi',qty:1,price:300000},{name:'Paket Pemeriksaan Lab',qty:1,price:420000}]}
  };
  const reportInvoices=useMemo(()=>invoices.filter(x=>{
   const d=toYmd(x.invoiceDate), text=(x.invoiceId+' '+x.businessName+' '+(x.customerName||'')).toLowerCase();
@@ -140,7 +141,7 @@ function App(){
   {mobileNav&&<div className="mobile-panel"><button className={activePage==='home'?'active':''} onClick={()=>navigate('home')}>Beranda</button><button className={activePage==='about'?'active':''} onClick={()=>navigate('about')}>Tentang</button>{session?<><button className={activePage==='dashboard'?'active':''} onClick={()=>navigate('dashboard')}>Dashboard</button><button className={activePage==='reports'?'active':''} onClick={()=>navigate('reports')}>Laporan</button><button className={activePage==='user'?'active':''} onClick={openUserMenu}>User</button><button onClick={signOut}>Keluar</button></>:<button className={activePage==='login'?'active':''} onClick={()=>navigate('login')}>Masuk</button>}{installPrompt&&<button onClick={installApp}>Install App</button>}</div>}
   <main>
   {activePage==='home'&&<><section className="hero" ref={hero}><div className="eyebrow"><span className="pulse"></span> NOTA GENERATOR · SIMPLE & PROFESSIONAL</div><h1>Buat nota rapi.<br/><em>Bisnis makin</em> <span>percaya diri.</span></h1><p className="hero-copy">Kelola transaksi dengan nota digital yang profesional. Buat, edit, cetak, dan unduh nota PDF dalam satu tempat.</p><div className="hero-actions"><button className="btn-primary" onClick={()=>navigate(session?'dashboard':'login')}>Mulai gunakan <ArrowRight size={17}/></button><button className="btn-ghost" onClick={()=>navigate('about')}>Pelajari fitur</button></div><div className="hero-note"><CheckCircle2 size={16}/> Satu kali bayar · akses penuh selamanya</div>
-   <div className="preview-wrap"><div className="preview-glow"></div><div className="receipt-preview"><div className="rp-wave-top"></div><div className="rp-body"><div className="rp-head"><div><h3>Kopi Senja Nusantara</h3><p>Jl. Diponegoro No. 45, Bandung</p></div><div className="rp-card"><b>NOTA INVOICE</b><span>No. NF-261208</span><small>18 Des 2026</small></div></div><div className="rp-cust">Rina Pratama</div><div className="rp-table"><div className="rp-th"><span>No</span><span>Deskripsi Item</span><span>Qty</span><span>Subtotal</span></div><div className="rp-tr"><span>1</span><b>Paket Coffee Break 20 Pax</b><span>1</span><span>Rp1.200.000</span></div><div className="rp-tr"><span>2</span><b>Kue Tampah Tradisional</b><span>2</span><span>Rp500.000</span></div></div><div className="rp-total-wrap"><div className="rp-total-pill"><span>TOTAL</span><b>Rp1.700.000</b></div></div><div className="rp-thanks">Terima kasih telah berkunjung dan memesan di Kopi Senja Nusantara.<div className="rp-thanks-line"></div></div><div className="rp-badges"><span>Bahan Berkualitas</span><span>Higienis &amp; Segar</span><span>Pelayanan Ramah</span></div></div><div className="rp-wave-bot"></div></div></div>
+   <div className="preview-wrap"><div className="preview-glow"></div><div className="receipt-preview"><div className="rp-wave-top"></div><div className="rp-body"><div className="rp-head"><div className="rp-brand"><img className="rp-logo-img" src={dummyLogo('KS','#082449','#8ce1c2')} alt="Logo Kopi Senja Nusantara"/><div><h3>Kopi Senja Nusantara</h3><p>Jl. Diponegoro No. 45, Bandung</p><p>Telp / HP: 081234567890</p></div></div><div className="rp-card"><b>NOTA INVOICE</b><span>No. NF-261208</span><small>18 Des 2026</small></div></div><div className="rp-cust"><b>Rina Pratama</b><small>Jl. Dago No. 12, Bandung · Telp / HP: 081987654321</small></div><div className="rp-table"><div className="rp-th"><span>No</span><span>Deskripsi Item</span><span>Qty</span><span>Subtotal</span></div><div className="rp-tr"><span>1</span><b>Paket Coffee Break 20 Pax</b><span>1</span><span>Rp1.200.000</span></div><div className="rp-tr"><span>2</span><b>Kue Tampah Tradisional</b><span>2</span><span>Rp500.000</span></div></div><div className="rp-total-wrap"><div className="rp-total-pill"><span>TOTAL</span><b>Rp1.700.000</b></div></div><div className="rp-thanks">Terima kasih telah berkunjung dan memesan di Kopi Senja Nusantara.<div className="rp-thanks-line"></div></div><div className="rp-badges"><span>Bahan Berkualitas</span><span>Higienis &amp; Segar</span><span>Pelayanan Ramah</span></div></div><div className="rp-wave-bot"></div></div></div>
   </section>
   <section className="showcase-section">
    <div className="showcase-head">
@@ -178,20 +179,32 @@ function App(){
    <h1>Semua kebutuhan nota,<br/><span>dalam satu sistem.</span></h1>
    <p className="hero-copy">NotaFlow adalah sistem nota generator online berbasis web &amp; PWA dengan penyimpanan Google Sheets (Apps Script) yang dirancang khusus untuk UMKM dan bisnis di Indonesia—cepat, aman per akun, dan responsif di semua perangkat.</p>
    <div className="feature-grid">
-    <article><ReceiptText/><h3>Nota dinamis &amp; kategori bisnis Indonesia</h3><p>Ucapan dan badge otomatis menyesuaikan jenis usaha Indonesia: Kuliner/Cafe, Bengkel/Otomotif, Toko/Retail, Jasa/Laundry/Studio, Ekspedisi/Angkut, hingga Klinik &amp; Korporat.</p></article>
-    <article><Eye/><h3>{TEMPLATES.length} template &amp; 20 gaya layout</h3><p>Pilih {TEMPLATES.length} desain nota profesional dengan warna dan tata letak berbeda, lihat preview sebelum disimpan, lalu cetak atau unduh PDF dengan hasil yang konsisten.</p></article>
-    <article><Users/><h3>Default toko &amp; menu User terpadu</h3><p>Simpan nama toko, alamat usaha, nomor telepon opsional, dan template default agar otomatis terisi saat membuat nota baru. Admin dapat mengelola CRUD akun di menu yang sama.</p></article>
+    <article><ReceiptText/><h3>Nota dinamis &amp; data opsional lengkap</h3><p>Item fleksibel dengan formatter angka Indonesia, ditambah logo usaha, No. HP usaha, serta alamat &amp; No. HP pelanggan yang opsional—hanya tampil di nota bila diisi.</p></article>
+    <article><Eye/><h3>{TEMPLATES.length} template &amp; 20 gaya layout</h3><p>Filter {TEMPLATES.length} desain nota sesuai kategori bisnis Indonesia (Kuliner, Otomotif, Retail, Jasa, Logistik, Korporat), preview langsung sebelum simpan, lalu cetak atau unduh PDF.</p></article>
+    <article><Users/><h3>Default toko, logo &amp; menu User terpadu</h3><p>Simpan default nama usaha, alamat, nomor telepon, logo, dan template pilihan agar otomatis terisi saat membuat nota. Admin mengelola CRUD akun di menu yang sama.</p></article>
     <article><BarChart3/><h3>Laporan &amp; cetak PDF massal</h3><p>Pantau jumlah nota, total transaksi, dan rata-rata per nota berdasarkan filter tanggal/kata kunci, lalu cetak seluruh hasil filter ke satu PDF.</p></article>
     <article><Shield/><h3>Privasi &amp; keamanan akun</h3><p>Tanpa registrasi publik. Setiap akun hanya dapat mengakses nota miliknya dengan validasi pemilik, hash password salted SHA-256, dan sesi token di backend.</p></article>
     <article><CloudDownload/><h3>Backup, restore &amp; retensi 30 hari</h3><p>Cadangkan nota ke JSON dan pulihkan secara merge tanpa duplikasi (`invoiceId`). Nota otomatis dihapus permanen 30 hari setelah dibuat untuk menjaga performa.</p></article>
    </div>
    <div className="about-details">
     <div className="panel">
+     <h2>Contoh identitas &amp; logo pada nota</h2>
+     <p className="muted small" style={{margin:'4px 0 14px'}}>Logo usaha, No. HP usaha, serta alamat &amp; No. HP pelanggan bersifat opsional dan otomatis tampil di nota bila diisi.</p>
+     <div className="about-sample-nota">
+      <div className="asn-head">
+       <img src={dummyLogo('BM','#166534','#a3e635')} alt="Dummy Logo Toko Berkah Makmur"/>
+       <div><b>Toko Berkah Makmur</b><span>Jl. Malioboro No. 19, Yogyakarta</span><span>Telp / HP: 082145678910</span></div>
+       <span className="asn-badge">NOTA INVOICE</span>
+      </div>
+      <div className="asn-cust"><b>Kepada: Siti Aminah</b><span>Jl. Kaliurang Km 5, Sleman · Telp / HP: 085678901234</span></div>
+     </div>
+    </div>
+    <div className="panel">
      <h2>Alur penggunaan sistem</h2>
      <ol className="about-list">
       <li><b>Masuk akun terdaftar:</b> Login menggunakan username dan password yang diaktifkan oleh administrator.</li>
-      <li><b>Atur profil toko:</b> Buka menu <b>User</b> untuk menyimpan default nama toko, alamat, nomor telepon opsional, dan 1 dari {TEMPLATES.length} template nota.</li>
-      <li><b>Buat &amp; preview nota:</b> Isi data pelanggan dan item, cek tampilan lewat tombol <b>Preview</b>, lalu simpan ke Google Sheets.</li>
+      <li><b>Atur profil, logo &amp; default nota:</b> Buka menu <b>User</b> untuk menyimpan default nama usaha, alamat, No. HP (opsional), logo usaha (opsional), dan 1 dari {TEMPLATES.length} template nota.</li>
+      <li><b>Buat &amp; preview nota:</b> Isi data pelanggan (termasuk alamat &amp; No. HP opsional) dan item, cek tampilan lewat tombol <b>Preview</b>, lalu simpan ke Google Sheets.</li>
       <li><b>Unduh, cetak &amp; laporan:</b> Unduh PDF satuan, cetak langsung, atau saring riwayat transaksi di menu <b>Laporan</b>.</li>
       <li><b>Backup berkala:</b> Gunakan tombol <b>Backup</b> JSON sebelum masa retensi 30 hari berakhir untuk arsip jangka panjang.</li>
      </ol>
