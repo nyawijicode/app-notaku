@@ -33,6 +33,31 @@ export const formatDateId = (v, month='short') => {
 
 export const total = inv => (inv.items||[]).reduce((s,x)=>s+parseIdNumber(x.qty)*parseIdNumber(x.price),0);
 
+export function compressLogoFile(file){
+ return new Promise((resolve,reject)=>{
+  if(!file)return reject(new Error('File logo tidak dipilih.'));
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error('Gagal membaca file logo.'));
+  reader.onload=()=>{
+   const img=new Image();
+   img.onerror=()=>reject(new Error('Format gambar logo tidak valid.'));
+   img.onload=()=>{
+    const max=150, ratio=Math.min(1,max/Math.max(img.width||1,img.height||1));
+    const w=Math.max(1,Math.round(img.width*ratio)), h=Math.max(1,Math.round(img.height*ratio));
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0,w,h);
+    let out=c.toDataURL('image/png');
+    if(out.length>42000)out=c.toDataURL('image/jpeg',0.82);
+    if(out.length>42000)out=c.toDataURL('image/jpeg',0.6);
+    if(out.length>44000)return reject(new Error('Ukuran logo terlalu besar. Gunakan gambar lebih sederhana.'));
+    resolve(out);
+   };
+   img.src=String(reader.result||'');
+  };
+  reader.readAsDataURL(file);
+ });
+}
+
 export function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 export function triggerDownload(blob,name){
@@ -317,16 +342,27 @@ export function makePdf(inv, overrideTemplateId){
  const subText = isDarkHeader ? [225,232,240] : [71,85,105];
  const topY = t.layout==='band'||t.layout==='duotone'||t.layout==='block' ? 18 : t.layout==='split'||t.layout==='gridbox'||t.layout==='pill'||t.layout==='arch' ? 24 : 24;
 
+ const logo=String(inv.businessLogo||'').trim();
+ let brandX=leftX, hasLogo=false;
+ if(logo&&/^data:image\/(png|jpeg|jpg);base64,/i.test(logo)){
+  try{
+   const fmt=logo.toLowerCase().includes('image/png')?'PNG':'JPEG';
+   doc.addImage(logo,fmt,leftX,topY-6,14,14,undefined,'FAST');
+   brandX=leftX+18;
+   hasLogo=true;
+  }catch{}
+ }
+
  doc.setTextColor(...headerText);doc.setFont('helvetica','bold');doc.setFontSize(18);
- const bizLines=doc.splitTextToSize(biz,98).slice(0,2);
- doc.text(bizLines,leftX,topY);
+ const bizLines=doc.splitTextToSize(biz,hasLogo?82:98).slice(0,2);
+ doc.text(bizLines,brandX,topY);
  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...subText);
  const addrY=topY+bizLines.length*6;
- const addrLines=doc.splitTextToSize(String(inv.businessAddress||''),98).slice(0,2);
- doc.text(addrLines,leftX,addrY);
+ const addrLines=doc.splitTextToSize(String(inv.businessAddress||''),hasLogo?82:98).slice(0,2);
+ doc.text(addrLines,brandX,addrY);
  const phone=String(inv.businessPhone||'').trim();
  if(phone){
-  doc.text(`Telp / HP: ${phone}`,leftX,addrY+addrLines.length*4.5);
+  doc.text(`Telp / HP: ${phone}`,brandX,addrY+addrLines.length*4.5);
  }
 
  if(t.layout==='band'||t.layout==='duotone'||t.layout==='pill'||t.layout==='arch'){
@@ -503,10 +539,13 @@ export function renderInvoiceHtml(inv, overrideTemplateId){
  return `<div class="sheet" style="background:${t.hex.bg};color:${t.hex.txt};${frameStyle}">
   ${isDarkHead?'':topMarkup}
   <div class="${headClass}" style="${headStyle}">
-   <div class="brand-text">
-    <h1 style="color:${isDarkHead?'#fff':t.hex.p}">${esc(biz)}</h1>
-    <p style="color:${isDarkHead?'#e2e8f0':t.hex.mut}">${esc(inv.businessAddress||'-')}</p>
-    ${String(inv.businessPhone||'').trim()?`<p class="phone" style="color:${isDarkHead?'#e2e8f0':t.hex.mut}">Telp / HP: ${esc(String(inv.businessPhone).trim())}</p>`:''}
+   <div class="brand-wrap">
+    ${String(inv.businessLogo||'').trim()?`<img class="brand-logo" src="${esc(String(inv.businessLogo).trim())}" alt="Logo ${esc(biz)}"/>`:''}
+    <div class="brand-text">
+     <h1 style="color:${isDarkHead?'#fff':t.hex.p}">${esc(biz)}</h1>
+     <p style="color:${isDarkHead?'#e2e8f0':t.hex.mut}">${esc(inv.businessAddress||'-')}</p>
+     ${String(inv.businessPhone||'').trim()?`<p class="phone" style="color:${isDarkHead?'#e2e8f0':t.hex.mut}">Telp / HP: ${esc(String(inv.businessPhone).trim())}</p>`:''}
+    </div>
    </div>
    <div class="inv-card" style="background:${t.layout==='duotone'?'rgba(0,0,0,.22)':t.hex.p};border:1px solid ${t.hex.a}44">
     <div class="lbl" style="color:${isDarkHead&&t.layout!=='duotone'?t.hex.a:'#fff'}">NOTA INVOICE</div>
@@ -533,7 +572,7 @@ export function renderInvoiceHtml(inv, overrideTemplateId){
  </div>`;
 }
 
-export const INVOICE_PRINT_CSS = `*{box-sizing:border-box}body{font:14px/1.5 'Segoe UI',Arial,sans-serif;margin:0;padding:24px;color:#0f172a;background:#eef2f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{max-width:820px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px rgba(8,36,73,.12)}.top-wave,.top-frame,.top-ribbon,.bot-wave,.bot-band,.bot-ribbon{height:20px}.top-frame{height:10px}.bot-band{height:12px}.head{padding:20px 32px;display:flex;justify-content:space-between;align-items:center;gap:20px}.brand-text h1{margin:0;font-size:24px;font-weight:800;line-height:1.15}.brand-text p{margin:5px 0 0;font-size:13px;white-space:pre-line}.inv-card{color:#fff;padding:13px 18px;border-radius:10px;min-width:205px}.inv-card .lbl{font-size:11.5px;font-weight:800;letter-spacing:.8px}.inv-card .num{font-size:12px;opacity:.9;margin-top:2px}.inv-card .dt{border-top:1px solid rgba(255,255,255,.25);margin-top:8px;padding-top:8px;font-size:12px;font-weight:600}.body{padding:16px 32px 26px}.cust{padding:10px 0 12px;border-bottom:1.5px solid #cbd5e1;margin-bottom:18px}.cust-name{font-size:16px;font-weight:700}.cust-sub{font-size:12.5px;color:#475569;margin-top:3px;white-space:pre-line}.table-wrap{border:1px solid #d8e2ef;border-radius:10px;overflow:hidden}table{width:100%;border-collapse:collapse}th{color:#fff;font-size:12px;padding:11px 13px;text-align:left}td{padding:12px 13px;border-bottom:1px solid #e2e8f0;font-size:13.5px}tr:last-child td{border-bottom:0}tr:nth-child(even) td{background:rgba(148,163,184,.08)}.c{text-align:center}.r{text-align:right}.b{font-weight:700}.total-row{display:flex;justify-content:flex-end;margin-top:18px}.total-pill{display:inline-flex;align-items:stretch;border:1.5px solid;border-radius:8px;overflow:hidden}.total-pill span{padding:10px 18px;font-weight:700;font-size:12.5px;letter-spacing:.8px;display:flex;align-items:center}.total-pill strong{color:#fff;padding:10px 20px;font-size:17px;font-weight:700;display:flex;align-items:center}.thanks{margin-top:24px;font-style:italic;font-size:14.5px;max-width:440px}.thanks-line{width:170px;height:3px;margin-top:6px;border-radius:4px}.notes{margin-top:14px;font-size:12.5px;color:#475569;background:rgba(148,163,184,.1);border-left:3px solid;padding:8px 12px;border-radius:4px;white-space:pre-line}.badges{display:flex;align-items:center;gap:16px;margin-top:26px;flex-wrap:wrap}.badge{font-size:12px;font-weight:700;padding-right:16px;border-right:1px solid #cbd5e1}.badge:last-child{border-right:0}@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border-radius:0}}@media(max-width:600px){.head{flex-direction:column;align-items:flex-start;padding:16px 18px}.body{padding:14px 18px 20px}.inv-card{width:100%}th,td{padding:9px 8px;font-size:12px}.total-pill strong{font-size:15px;padding:9px 14px}}`;
+export const INVOICE_PRINT_CSS = `*{box-sizing:border-box}body{font:14px/1.5 'Segoe UI',Arial,sans-serif;margin:0;padding:24px;color:#0f172a;background:#eef2f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{max-width:820px;margin:auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px rgba(8,36,73,.12)}.top-wave,.top-frame,.top-ribbon,.bot-wave,.bot-band,.bot-ribbon{height:20px}.top-frame{height:10px}.bot-band{height:12px}.head{padding:20px 32px;display:flex;justify-content:space-between;align-items:center;gap:20px}.brand-wrap{display:flex;align-items:center;gap:14px;min-width:0}.brand-logo{width:54px;height:54px;object-fit:contain;border-radius:8px;background:#fff;padding:3px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.08)}.brand-text h1{margin:0;font-size:24px;font-weight:800;line-height:1.15}.brand-text p{margin:5px 0 0;font-size:13px;white-space:pre-line}.inv-card{color:#fff;padding:13px 18px;border-radius:10px;min-width:205px}.inv-card .lbl{font-size:11.5px;font-weight:800;letter-spacing:.8px}.inv-card .num{font-size:12px;opacity:.9;margin-top:2px}.inv-card .dt{border-top:1px solid rgba(255,255,255,.25);margin-top:8px;padding-top:8px;font-size:12px;font-weight:600}.body{padding:16px 32px 26px}.cust{padding:10px 0 12px;border-bottom:1.5px solid #cbd5e1;margin-bottom:18px}.cust-name{font-size:16px;font-weight:700}.cust-sub{font-size:12.5px;color:#475569;margin-top:3px;white-space:pre-line}.table-wrap{border:1px solid #d8e2ef;border-radius:10px;overflow:hidden}table{width:100%;border-collapse:collapse}th{color:#fff;font-size:12px;padding:11px 13px;text-align:left}td{padding:12px 13px;border-bottom:1px solid #e2e8f0;font-size:13.5px}tr:last-child td{border-bottom:0}tr:nth-child(even) td{background:rgba(148,163,184,.08)}.c{text-align:center}.r{text-align:right}.b{font-weight:700}.total-row{display:flex;justify-content:flex-end;margin-top:18px}.total-pill{display:inline-flex;align-items:stretch;border:1.5px solid;border-radius:8px;overflow:hidden}.total-pill span{padding:10px 18px;font-weight:700;font-size:12.5px;letter-spacing:.8px;display:flex;align-items:center}.total-pill strong{color:#fff;padding:10px 20px;font-size:17px;font-weight:700;display:flex;align-items:center}.thanks{margin-top:24px;font-style:italic;font-size:14.5px;max-width:440px}.thanks-line{width:170px;height:3px;margin-top:6px;border-radius:4px}.notes{margin-top:14px;font-size:12.5px;color:#475569;background:rgba(148,163,184,.1);border-left:3px solid;padding:8px 12px;border-radius:4px;white-space:pre-line}.badges{display:flex;align-items:center;gap:16px;margin-top:26px;flex-wrap:wrap}.badge{font-size:12px;font-weight:700;padding-right:16px;border-right:1px solid #cbd5e1}.badge:last-child{border-right:0}@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border-radius:0}}@media(max-width:600px){.head{flex-direction:column;align-items:flex-start;padding:16px 18px}.body{padding:14px 18px 20px}.inv-card{width:100%}th,td{padding:9px 8px;font-size:12px}.total-pill strong{font-size:15px;padding:9px 14px}}`;
 
 export function printInvoice(inv, overrideTemplateId){
  const w=window.open('','_blank'); if(!w)return;
