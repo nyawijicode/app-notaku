@@ -170,13 +170,73 @@ export const TEMPLATES = [
   ['gold-sidebar','Gold Sidebar','Sidebar hitam arang & emas','sidebar',[28,25,23],[212,175,55],[254,249,235],[255,255,255]],
   ['azure-split','Azure Split','Header terbelah azure & biru es','split',[3,105,161],[147,197,253],[240,249,255],[255,255,255]],
   ['sage-ribbon','Sage Ribbon','Pita sudut sage & emerald','ribbon',[22,101,52],[52,211,153],[240,253,244],[255,255,255]],
-  ['sunset-gridbox','Sunset Gridbox','Kotak senja & oranye hangat','gridbox',[154,52,18],[251,146,60],[255,247,237],[255,255,255]],
+   ['sunset-gridbox','Sunset Gridbox','Kotak senja & oranye hangat','gridbox',[154,52,18],[251,146,60],[255,247,237],[255,255,255]],
   ['aurora-corner','Aurora Corner','Siku aurora indigo & mint','corner',[49,46,129],[140,225,194],[238,242,255],[255,255,255]]
  ].map(([id,name,desc,layout,primary,accent,soft,paper])=>{
   const toHex=([r,g,b])=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
   return {id,name,desc,layout,primary,accent,soft,paper,hex:{p:toHex(primary),a:toHex(accent),s:toHex(soft),bg:toHex(paper),txt:'#0f172a',mut:'#475569'}};
- })
-];
+ }),
+ ...(()=>{
+  const cats=['Kuliner','Otomotif','Retail','Jasa','Logistik','Korporat'];
+  const layouts=['diagonal','bracket','underline','block','seal','wave','band','sidebar','split','ribbon','gridbox','corner','chevron','duotone','pill','stripe','arch','frame','minimal','paper'];
+  const specs=[
+   ['sate-diagonal','Sate Nusantara','Diagonal coklat bakar & kunyit','Kuliner',[92,38,14],[245,158,11],[255,248,235]],
+   ['kopi-bracket','Kopi Gayo','Bracket espresso & krem susu','Kuliner',[59,35,20],[217,119,6],[253,246,236]],
+   ['matcha-underline','Matcha House','Garis tebal hijau matcha & mint','Kuliner',[27,94,32],[102,187,106],[241,248,233]],
+   ['bakery-block','Bakery Rosy','Blok kiri stroberi & vanila','Kuliner',[136,19,55],[244,114,182],[255,241,242]],
+   ['catering-seal','Catering Prima','Segel emas & hijau daun','Kuliner',[20,83,45],[234,179,8],[240,253,244]],
+   ['bengkel-diagonal','Bengkel Baja','Diagonal biru baja & oranye','Otomotif',[15,23,42],[249,115,22],[255,247,237]],
+   ['oli-bracket','Oli Turbo','Bracket hitam karbon & kuning','Otomotif',[24,24,27],[250,204,21],[254,252,232]],
+   ['ban-underline','Ban Perkasa','Garis merah balap & abu','Otomotif',[127,29,29],[239,68,68],[254,242,242]],
+   ['steam-block','Cuci Steam Pro','Blok biru air & cyan cerah','Otomotif',[12,74,110],[6,182,212],[236,254,255]],
+   ['auto-seal','Auto Garage','Segel navy & perak metalik','Otomotif',[30,41,59],[148,163,184],[241,245,249]],
+   ['butik-diagonal','Butik Anggun','Diagonal plum & rose gold','Retail',[88,28,135],[244,114,182],[253,242,248]],
+   ['mart-bracket','Mart Segar','Bracket hijau segar & lime','Retail',[22,101,52],[132,204,22],[247,254,231]],
+   ['gadget-underline','Gadget Hub','Garis indigo & biru elektrik','Retail',[30,27,75],[59,130,246],[238,242,255]],
+   ['bangunan-block','Toko Bangunan','Blok terakota & kuning pasir','Retail',[124,45,18],[245,158,11],[255,247,237]],
+   ['fashion-seal','Fashion Atelier','Segel marun & krem gading','Retail',[109,23,46],[212,163,115],[255,241,242]],
+   ['laundry-diagonal','Laundry Kilat','Diagonal biru langit & aqua','Jasa',[3,105,161],[34,211,238],[240,249,255]],
+   ['salon-bracket','Salon Cantik','Bracket magenta & lavender','Jasa',[131,24,67],[192,132,252],[253,244,255]],
+   ['cetak-underline','Percetakan Grafis','Garis cyan & kuning CMYK','Jasa',[14,116,144],[250,204,21],[236,254,255]],
+   ['studio-block','Studio Kreatif','Blok violet & mint neon','Jasa',[76,29,149],[140,225,194],[245,243,255]],
+   ['servis-seal','Servis Elektronik','Segel slate & biru terang','Jasa',[30,58,138],[96,165,250],[239,246,255]],
+   ['kargo-diagonal','Kargo Cepat','Diagonal navy & kuning amber','Logistik',[8,36,73],[245,158,11],[239,246,255]],
+   ['kurir-bracket','Kurir Express','Bracket merah & oranye','Logistik',[153,27,27],[251,146,60],[254,242,242]],
+   ['travel-underline','Travel Wisata','Garis teal & biru laut','Logistik',[17,94,89],[56,189,248],[240,253,250]],
+   ['angkut-block','Jasa Angkut','Blok biru tua & hijau lime','Logistik',[12,53,106],[163,230,53],[247,254,231]],
+   ['ekspedisi-seal','Ekspedisi Lintas','Segel coklat & tembaga','Logistik',[69,26,3],[217,119,6],[254,243,199]],
+   ['konsultan-diagonal','Konsultan Bisnis','Diagonal charcoal & emas','Korporat',[28,25,23],[212,175,55],[254,249,235]],
+   ['klinik-bracket','Klinik Sehat','Bracket hijau medis & aqua','Korporat',[6,78,59],[45,212,191],[236,253,245]],
+   ['apotek-underline','Apotek Care','Garis biru medis & mint','Korporat',[7,89,133],[110,231,183],[240,249,255]],
+   ['notaris-block','Notaris Legal','Blok obsidian & abu perak','Korporat',[17,24,39],[156,163,175],[243,244,246]],
+   ['arsitek-seal','Arsitek Karya','Segel grafit & biru es','Korporat',[39,39,42],[96,165,250],[244,244,245]]
+  ];
+  const variants=['Plus','Elite','Prime','Pro'];
+  const out=[];
+  for(let i=0;i<100;i++){
+   const base=specs[i%specs.length];
+   const vIdx=Math.floor(i/specs.length);
+   const layout=layouts[(i+Math.floor(i/5))%layouts.length];
+   const shift=(i*11)%40;
+   const p=base[4].map((c,k)=>Math.max(8,Math.min(220,c+(k===vIdx%3?shift:-Math.floor(shift/2)))));
+   const a=base[5].map((c,k)=>Math.max(20,Math.min(245,c+(k===(vIdx+1)%3?shift:-Math.floor(shift/3)))));
+   const s=base[6];
+   const paper=layout==='paper'?[252,249,242]:[255,255,255];
+   const toHex=([r,g,b])=>'#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+   const suffix=vIdx===0?'':` ${variants[vIdx]}`;
+   out.push({
+    id:`${base[0]}-${i+101}`,
+    name:`${base[1]}${suffix}`,
+    desc:`${base[2]} · ${base[3]}`,
+    category:base[3],
+    layout,
+    primary:p,accent:a,soft:s,paper,
+    hex:{p:toHex(p),a:toHex(a),s:toHex(s),bg:toHex(paper),txt:'#0f172a',mut:'#475569'}
+   });
+  }
+  return out;
+ })()
+].map(t=>t.category?t:{...t,category:/bengkel|auto|oli|ban/.test(t.id)?'Otomotif':/kopi|cocoa|espresso|bakery|cream/.test(t.id)?'Kuliner':/mart|toko|coral|rose|berry|plum|orchid/.test(t.id)?'Retail':/studio|magenta|salon|lavender|violet/.test(t.id)?'Jasa':/maritime|ocean|lagoon|sky|kargo/.test(t.id)?'Logistik':'Korporat'});
 
 export const getTemplate = id => TEMPLATES.find(t=>t.id===id) || TEMPLATES[0];
 
@@ -234,13 +294,28 @@ export function makePdf(inv, overrideTemplateId){
  }else if(t.layout==='arch'){
   doc.setFillColor(pr,pg,pb);doc.roundedRect(14,12,pageW-28,32,6,6,'F');
   doc.setFillColor(ar,ag,ab);doc.rect(14,42,pageW-28,2.5,'F');
+ }else if(t.layout==='diagonal'){
+  doc.setFillColor(pr,pg,pb);doc.triangle(0,0,pageW,0,0,46,'F');
+  doc.setFillColor(ar,ag,ab);doc.triangle(pageW,0,pageW,18,45,0,'F');
+ }else if(t.layout==='bracket'){
+  doc.setFillColor(pr,pg,pb);doc.rect(12,14,3.5,28,'F');doc.rect(pageW-15.5,14,3.5,28,'F');
+  doc.setFillColor(ar,ag,ab);doc.rect(12,14,18,2.5,'F');doc.rect(pageW-30,14,18,2.5,'F');
+ }else if(t.layout==='underline'){
+  doc.setFillColor(pr,pg,pb);doc.rect(14,42,pageW-28,3,'F');
+  doc.setFillColor(ar,ag,ab);doc.rect(14,45,64,2,'F');
+ }else if(t.layout==='block'){
+  doc.setFillColor(pr,pg,pb);doc.rect(0,0,pageW*0.56,44,'F');
+  doc.setFillColor(ar,ag,ab);doc.rect(pageW*0.56,0,4,44,'F');
+ }else if(t.layout==='seal'){
+  doc.setFillColor(pr,pg,pb);doc.rect(0,0,pageW,6,'F');
+  doc.setFillColor(ar,ag,ab);doc.circle(pageW-24,26,12,'F');
  }
 
- const isDarkHeader = t.layout==='band'||t.layout==='duotone'||t.layout==='pill'||t.layout==='arch';
- const leftX = t.layout==='sidebar' ? 18 : t.layout==='split'||t.layout==='gridbox'||t.layout==='pill'||t.layout==='arch' ? 21 : 14;
+ const isDarkHeader = t.layout==='band'||t.layout==='duotone'||t.layout==='pill'||t.layout==='arch'||t.layout==='diagonal'||t.layout==='block';
+ const leftX = t.layout==='sidebar' ? 18 : t.layout==='split'||t.layout==='gridbox'||t.layout==='pill'||t.layout==='arch'||t.layout==='bracket' ? 21 : 14;
  const headerText = isDarkHeader ? [255,255,255] : [pr,pg,pb];
  const subText = isDarkHeader ? [225,232,240] : [71,85,105];
- const topY = t.layout==='band'||t.layout==='duotone' ? 18 : t.layout==='split'||t.layout==='gridbox'||t.layout==='pill'||t.layout==='arch' ? 24 : 24;
+ const topY = t.layout==='band'||t.layout==='duotone'||t.layout==='block' ? 18 : t.layout==='split'||t.layout==='gridbox'||t.layout==='pill'||t.layout==='arch' ? 24 : 24;
 
  doc.setTextColor(...headerText);doc.setFont('helvetica','bold');doc.setFontSize(18);
  const bizLines=doc.splitTextToSize(biz,98).slice(0,2);
@@ -261,8 +336,8 @@ export function makePdf(inv, overrideTemplateId){
   doc.setTextColor(255,255,255);doc.setFont('helvetica','normal');doc.setFontSize(9);
   doc.text(`No. ${inv.invoiceId||'-'}`,rx,topY+7,{align:'right'});
   doc.text(formatDateId(inv.invoiceDate,'long'),rx,topY+13,{align:'right'});
- }else if(t.layout==='paper'||t.layout==='minimal'||t.layout==='sidebar'||t.layout==='ribbon'||t.layout==='corner'||t.layout==='gridbox'||t.layout==='chevron'||t.layout==='stripe'){
-  const rightX = t.layout==='gridbox' ? pageW-18 : pageW-14;
+ }else if(t.layout==='paper'||t.layout==='minimal'||t.layout==='sidebar'||t.layout==='ribbon'||t.layout==='corner'||t.layout==='gridbox'||t.layout==='chevron'||t.layout==='stripe'||t.layout==='diagonal'||t.layout==='bracket'||t.layout==='underline'||t.layout==='block'||t.layout==='seal'){
+  const rightX = t.layout==='gridbox'||t.layout==='bracket' ? pageW-20 : pageW-14;
   doc.setTextColor(pr,pg,pb);doc.setFont('helvetica','bold');doc.setFontSize(10.5);
   doc.text('NOTA INVOICE',rightX,topY,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100,113,108);
@@ -331,16 +406,16 @@ export function makePdf(inv, overrideTemplateId){
   doc.setFillColor(ar,ag,ab);doc.triangle(0,pageH-12,pageW,pageH-18,pageW,pageH,'F');
   doc.setFillColor(pr,pg,pb);doc.triangle(0,pageH-7,pageW,pageH-13,pageW,pageH,'F');
   doc.setFillColor(pr,pg,pb);doc.rect(0,pageH-7,pageW,7,'F');
- }else if(t.layout==='band'||t.layout==='split'||t.layout==='duotone'||t.layout==='arch'){
+ }else if(t.layout==='band'||t.layout==='split'||t.layout==='duotone'||t.layout==='arch'||t.layout==='block'){
   doc.setFillColor(ar,ag,ab);doc.rect(0,pageH-9,pageW,2,'F');
   doc.setFillColor(pr,pg,pb);doc.rect(0,pageH-7,pageW,7,'F');
- }else if(t.layout==='minimal'||t.layout==='gridbox'||t.layout==='stripe'){
+ }else if(t.layout==='minimal'||t.layout==='gridbox'||t.layout==='stripe'||t.layout==='underline'||t.layout==='bracket'||t.layout==='seal'){
   doc.setFillColor(pr,pg,pb);doc.rect(14,pageH-14,pageW-28,1,'F');
  }else if(t.layout==='pill'){
   doc.setFillColor(pr,pg,pb);doc.roundedRect(14,pageH-14,pageW-28,5,2.5,2.5,'F');
  }else if(t.layout==='chevron'){
   doc.setFillColor(pr,pg,pb);doc.triangle(0,pageH,pageW/2,pageH-14,pageW,pageH,'F');
- }else if(t.layout==='ribbon'){
+ }else if(t.layout==='ribbon'||t.layout==='diagonal'){
   doc.setFillColor(pr,pg,pb);doc.triangle(pageW,pageH,pageW-60,pageH,pageW,pageH-24,'F');
   doc.setFillColor(ar,ag,ab);doc.triangle(pageW-60,pageH,pageW-72,pageH,pageW,pageH-30,'F');
  }
@@ -370,21 +445,31 @@ export function renderInvoiceHtml(inv, overrideTemplateId){
       : t.layout==='stripe'
        ? `<div class="top-stripe" style="border-top:5px solid ${t.hex.p};border-bottom:3px solid ${t.hex.a};height:12px"></div>`
        : '';
- const isDarkHead = t.layout==='band'||t.layout==='duotone'||t.layout==='pill'||t.layout==='arch';
+ const isDarkHead = t.layout==='band'||t.layout==='duotone'||t.layout==='pill'||t.layout==='arch'||t.layout==='diagonal';
  const headClass = isDarkHead ? 'head head-dark' : 'head';
  const headStyle = t.layout==='band'
   ? `background:${t.hex.p};color:#fff;border-bottom:4px solid ${t.hex.a}`
   : t.layout==='duotone'
    ? `background:linear-gradient(90deg,${t.hex.p} 0,${t.hex.p} 62%,${t.hex.a} 62%);color:#fff`
-   : t.layout==='pill'
-    ? `background:${t.hex.p};color:#fff;border-radius:18px;margin:14px 20px 0;padding:18px 24px;border-bottom:4px solid ${t.hex.a}`
-    : t.layout==='arch'
-     ? `background:${t.hex.p};color:#fff;border-radius:0 0 24px 24px;border-bottom:4px solid ${t.hex.a}`
-     : t.layout==='split'
-      ? `background:${t.hex.s};border-bottom:3px solid ${t.hex.a}`
-      : t.layout==='gridbox'
-       ? `background:${t.hex.bg};border:2px solid ${t.hex.p};border-left:6px solid ${t.hex.a};margin:16px 24px 0;border-radius:8px;padding:16px 20px`
-       : `background:${t.hex.bg}`;
+   : t.layout==='diagonal'
+    ? `background:linear-gradient(166deg,${t.hex.p} 0,${t.hex.p} 68%,${t.hex.a} 68%);color:#fff`
+    : t.layout==='block'
+     ? `background:linear-gradient(90deg,${t.hex.s} 0,${t.hex.s} 58%,${t.hex.bg} 58%);border-top:5px solid ${t.hex.p};border-bottom:2px solid ${t.hex.a}`
+     : t.layout==='underline'
+      ? `background:${t.hex.bg};border-bottom:4px solid ${t.hex.p}`
+      : t.layout==='bracket'
+       ? `background:${t.hex.bg};border-left:5px solid ${t.hex.p};border-right:5px solid ${t.hex.p};margin:14px 22px 0;padding:16px 22px`
+       : t.layout==='seal'
+        ? `background:${t.hex.bg};border-top:6px solid ${t.hex.p};border-bottom:2px dashed ${t.hex.a}`
+        : t.layout==='pill'
+         ? `background:${t.hex.p};color:#fff;border-radius:18px;margin:14px 20px 0;padding:18px 24px;border-bottom:4px solid ${t.hex.a}`
+         : t.layout==='arch'
+          ? `background:${t.hex.p};color:#fff;border-radius:0 0 24px 24px;border-bottom:4px solid ${t.hex.a}`
+          : t.layout==='split'
+           ? `background:${t.hex.s};border-bottom:3px solid ${t.hex.a}`
+           : t.layout==='gridbox'
+            ? `background:${t.hex.bg};border:2px solid ${t.hex.p};border-left:6px solid ${t.hex.a};margin:16px 24px 0;border-radius:8px;padding:16px 20px`
+            : `background:${t.hex.bg}`;
  const botMarkup = t.layout==='wave'
   ? `<div class="bot-wave" style="background:linear-gradient(174deg,transparent 0,transparent 42%,${t.hex.a} 42%,${t.hex.a} 62%,${t.hex.p} 62%,${t.hex.p} 100%)"></div>`
   : t.layout==='band'||t.layout==='split'||t.layout==='duotone'||t.layout==='arch'
