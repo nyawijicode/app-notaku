@@ -108,7 +108,7 @@ function formatIso_(v){
  if(v instanceof Date&&!isNaN(v.getTime()))return v.toISOString();
  return String(v);
 }
-function cleanInvoice_(x){return {invoiceId:String(x.invoiceId),owner:String(x.owner),businessName:String(x.businessName),businessAddress:String(x.businessAddress),businessPhone:String(x.businessPhone||''),customerName:String(x.customerName||''),invoiceDate:formatDateYmd_(x.invoiceDate),notes:String(x.notes||''),template:String(x.template||'navy-corporate'),createdAt:formatIso_(x.createdAt),updatedAt:formatIso_(x.updatedAt),items:x.items||[]};}
+function cleanInvoice_(x){return {invoiceId:String(x.invoiceId),owner:String(x.owner),businessName:String(x.businessName),businessAddress:String(x.businessAddress),businessPhone:String(x.businessPhone||''),customerName:String(x.customerName||''),customerAddress:String(x.customerAddress||''),customerPhone:String(x.customerPhone||''),invoiceDate:formatDateYmd_(x.invoiceDate),notes:String(x.notes||''),template:String(x.template||'navy-corporate'),createdAt:formatIso_(x.createdAt),updatedAt:formatIso_(x.updatedAt),items:x.items||[]};}
 function saveInvoice_(u,inv){
  if(!inv||!inv.invoiceId)throw new Error('Nomor nota wajib diisi.');
  if(!String(inv.businessName||'').trim()||!String(inv.businessAddress||'').trim())throw new Error('Nama usaha dan alamat wajib diisi.');
@@ -116,11 +116,11 @@ function saveInvoice_(u,inv){
  inv.items.forEach(i=>{if(!String(i.name||'').trim()||Number(i.qty)<=0||Number(i.price)<0)throw new Error('Item tidak valid.');});
  const lock=LockService.getScriptLock();lock.waitLock(15000);
  try{
-  ensureColumns_(TAB.INVOICES,['businessPhone','template']);
+  ensureColumns_(TAB.INVOICES,['businessPhone','customerAddress','customerPhone','template']);
   const existing=objects_(TAB.INVOICES).find(x=>String(x.invoiceId)===String(inv.invoiceId));
   if(existing&&!isAdmin_(u)&&existing.owner!==u.username)throw new Error('Anda tidak memiliki nota ini.');
   const now=new Date().toISOString();
-  const record={invoiceId:String(inv.invoiceId),owner:existing?existing.owner:u.username,businessName:String(inv.businessName),businessAddress:String(inv.businessAddress),businessPhone:String(inv.businessPhone||'').trim(),customerName:String(inv.customerName||''),invoiceDate:formatDateYmd_(inv.invoiceDate||''),notes:String(inv.notes||''),template:String(inv.template||(existing&&existing.template)||'navy-corporate'),createdAt:existing?formatIso_(existing.createdAt):now,updatedAt:now};
+  const record={invoiceId:String(inv.invoiceId),owner:existing?existing.owner:u.username,businessName:String(inv.businessName),businessAddress:String(inv.businessAddress),businessPhone:String(inv.businessPhone||'').trim(),customerName:String(inv.customerName||''),customerAddress:String(inv.customerAddress||'').trim(),customerPhone:String(inv.customerPhone||'').trim(),invoiceDate:formatDateYmd_(inv.invoiceDate||''),notes:String(inv.notes||''),template:String(inv.template||(existing&&existing.template)||'navy-corporate'),createdAt:existing?formatIso_(existing.createdAt):now,updatedAt:now};
   const all=objects_(TAB.INVOICES);const idx=all.findIndex(x=>String(x.invoiceId)===record.invoiceId);
   if(idx>=0)all[idx]=record;else all.push(record);replaceRows_(TAB.INVOICES,all);
   const itemRows=objects_(TAB.ITEMS).filter(x=>String(x.invoiceId)!==record.invoiceId);
@@ -228,7 +228,7 @@ function restore_(u,b){
    const validItems=inv.items.filter(i=>i&&String(i.name||'').trim()&&Number(i.qty)>0&&Number(i.price)>=0);
    if(!validItems.length)return;
    const owner=String(inv.owner||b.owner||u.username);
-   const record={invoiceId:id,owner,businessName:String(inv.businessName),businessAddress:String(inv.businessAddress),businessPhone:String(inv.businessPhone||''),customerName:String(inv.customerName||''),invoiceDate:String(inv.invoiceDate||''),notes:String(inv.notes||''),template:String(inv.template||'navy-corporate'),createdAt:String(inv.createdAt||new Date().toISOString()),updatedAt:String(inv.updatedAt||new Date().toISOString())};
+   const record={invoiceId:id,owner,businessName:String(inv.businessName),businessAddress:String(inv.businessAddress),businessPhone:String(inv.businessPhone||''),customerName:String(inv.customerName||''),customerAddress:String(inv.customerAddress||''),customerPhone:String(inv.customerPhone||''),invoiceDate:String(inv.invoiceDate||''),notes:String(inv.notes||''),template:String(inv.template||'navy-corporate'),createdAt:String(inv.createdAt||new Date().toISOString()),updatedAt:String(inv.updatedAt||new Date().toISOString())};
    appendObject_(TAB.INVOICES,record);
    validItems.forEach((i,n)=>appendObject_(TAB.ITEMS,{invoiceId:record.invoiceId,lineNo:n+1,name:String(i.name),qty:Number(i.qty),price:Number(i.price)}));
    ids.add(id);inserted++;
@@ -247,7 +247,7 @@ function setup(){
  const ss=ss_();
  const specs={
   Users:['username','password_hash','name','role','active','default_business_name','default_business_address','default_business_phone','default_template'],
-  Invoices:['invoiceId','owner','businessName','businessAddress','businessPhone','customerName','invoiceDate','notes','createdAt','updatedAt','template'],
+  Invoices:['invoiceId','owner','businessName','businessAddress','businessPhone','customerName','customerAddress','customerPhone','invoiceDate','notes','createdAt','updatedAt','template'],
   InvoiceItems:['invoiceId','lineNo','name','qty','price'],
   Settings:['key','value']
  };
