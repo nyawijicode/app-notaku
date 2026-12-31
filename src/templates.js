@@ -412,7 +412,7 @@ export function makePdf(inv, overrideTemplateId){
  runAutoTable(doc,{
   startY:custBottomY+10.5,
   margin:{left:leftX,right:14},
-  head:[['No','Deskripsi Item','Qty','Harga Satuan','Subtotal']],
+  head:[['No','Deskripsi','Qty','Harga Satuan','Subtotal']],
   body:items.map((x,i)=>{const q=parseIdNumber(x.qty),p=parseIdNumber(x.price);return[String(i+1),String(x.name||'-'),String(q),money(p),money(q*p)];}),
   styles:{fontSize:9.5,cellPadding:4.5,textColor:[15,23,42],lineColor:[226,232,240],lineWidth:0.2},
   headStyles:{fillColor:[pr,pg,pb],textColor:[255,255,255],fontStyle:'bold'},
@@ -560,7 +560,7 @@ export function renderInvoiceHtml(inv, overrideTemplateId){
     ${String(inv.customerPhone||'').trim()?`<div class="cust-sub">Telp / HP: ${esc(String(inv.customerPhone).trim())}</div>`:''}
    </div>
    <div class="table-wrap"><table>
-    <thead><tr style="background:${t.hex.p}"><th class="c" style="width:44px">No</th><th>Deskripsi Item</th><th class="c" style="width:60px">Qty</th><th class="r" style="width:130px">Harga Satuan</th><th class="r" style="width:140px">Subtotal</th></tr></thead>
+    <thead><tr style="background:${t.hex.p}"><th class="c" style="width:44px">No</th><th>Deskripsi</th><th class="c" style="width:60px">Qty</th><th class="r" style="width:130px">Harga Satuan</th><th class="r" style="width:140px">Subtotal</th></tr></thead>
     <tbody>${rows}</tbody>
    </table></div>
    <div class="total-row"><div class="total-pill" style="background:${t.hex.s};border-color:${t.hex.p}"><span style="color:${t.hex.p}">TOTAL</span><strong style="background:${t.hex.p}">${money(total(inv))}</strong></div></div>
